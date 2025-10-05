@@ -588,37 +588,27 @@ PRINT result  // outputs: 10
 ### Basic Usage
 
 ```typescript
-import { createVM } from './vm';
+import { PanSparkVM } from "./panspark";
 
-const vm = createVM();
+const vm1 = new PanSparkVM();
 
-// Optional: Load custom modules
-import * as myModule from './mymodule';
-vm.loadModule('mymodule', myModule);
+let code: string = `
+SET 10 >> num1
+SET 20 >> num2
+SET result
+MATH num1 + num2 >> result
+PRINT result`;
 
-// Compile the code
-const code = `
-SET 10 >> x
-PRINT x
-`;
+const program1 = vm1.run(vm1.compile(code));
 
-const instructions = vm.compile(code);
-
-// Run the program
-const runner = vm.run(instructions);
-
-// Execute all instructions
-for (const tick of runner) {
-  // Each iteration processes one instruction
-  // You can add delays or breakpoints here
+while (program1.next().done === false) {
 }
 
-// Get the output
-const output = vm.getBuffer();
-console.log(output.join('\n'));
+for (let line of vm1.buffer) {
+  console.log(line);
+}
 
-// Reset for next run
-vm.resetVM();
+vm1.resetVM();
 ```
 
 ---
