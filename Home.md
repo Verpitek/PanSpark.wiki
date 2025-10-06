@@ -66,6 +66,7 @@ MATH 10 + 20 >> result
 MATH num1 * num2 >> result
 MATH num1 ceil >> result
 MATH 16 sqrt >> result
+MATH a * 2 + b / c - 3 >> result
 ```
 
 ---
@@ -176,6 +177,65 @@ END
 
 ---
 
+### `FOR` - Define a FOR loop
+Defines a simple for loop, provides an iteration variable and a range
+
+**Syntax:**
+```
+FOR (iterator) (start) (end)
+ENDFOR
+```
+
+**Important Notes:**
+- FOR loops can be nested but it will tank performance a little
+
+**Example:**
+```
+FOR i num1 num2
+  PRINT i
+ENDFOR
+```
+
+---
+
+### `BREAK` - Breaks out of a FOR loop
+
+**Syntax:**
+```
+BREAK
+```
+
+**Example:**
+```
+FOR i num1 num2
+  PRINT i
+  BREAK
+ENDFOR
+```
+
+---
+
+### `CONTINUE` -  Continues a FOR loop
+
+**Syntax:**
+```
+CONTINUE
+```
+
+**Example:**
+```
+FOR i 0 5
+  IF i == 2 JUMP skip
+  PRINT i
+  JUMP next
+  POINT skip
+  CONTINUE
+  POINT next
+ENDFOR
+```
+
+---
+
 ### `PROC` - Define Procedure
 Defines a procedure (function) with isolated memory scope. Procedures can accept parameters and return values.
 
@@ -196,15 +256,15 @@ PROC (name) ((variables separated by ,)) {
 
 **Example:**
 ```
-PROC add (a, b) {
+PROC add (a, b)
   MATH a + b >> result
   RETURN result
-}
+ENDPROC
 
-PROC square (x) {
+PROC square (x)
   MATH x * x >> squared
   RETURN squared
-}
+ENDPROC
 ```
 
 ---
@@ -220,15 +280,15 @@ RETURN
 
 **Example:**
 ```
-PROC add (a, b) {
+PROC add (a, b)
   MATH a + b >> result
   RETURN result
-}
+ENDPROC
 
-PROC doSomething () {
+PROC doSomething ()
   ECHO "Done"
   RETURN
-}
+ENDPROC
 ```
 
 ---
@@ -697,6 +757,21 @@ POINT loop
   INC counter
   IF counter < 10 >> loop
 END
+```
+
+### Nested for loop example
+```
+FOR i 0 3
+  FOR j 0 3
+    IF j == 2 JUMP inner_break
+    ECHO "Inner loop"
+    JUMP inner_next
+    POINT inner_break
+    BREAK
+    POINT inner_next
+  ENDFOR
+  ECHO "Outer loop"
+ENDFOR
 ```
 
 ### List Operations Example
