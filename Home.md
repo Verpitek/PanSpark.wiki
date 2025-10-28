@@ -26,11 +26,11 @@ By design, PanSpark executes only one operation per line of code, making it high
 ## OpCode Reference
 
 ### `SET` - Variable Assignment
-Allows you to set a variable from a Number or an existing variable. If only a variable name is provided, it defaults to 0.
+Allows you to set a variable from a Number, String literal, or an existing variable. If only a variable name is provided, it defaults to 0.
 
 **Syntax:**
 ```
-SET (Number/variable) >> <variable>
+SET (Number/String/variable) >> <variable>
 SET <variable>
 ```
 
@@ -39,6 +39,16 @@ SET <variable>
 SET 10 >> num1
 SET num1 >> result
 SET counter        // Sets counter to 0
+SET "Hello" >> greeting
+SET "World" >> name
+```
+
+**String Literals:**
+Strings are enclosed in double quotes and support escape sequences (see String Operations section).
+```
+SET "Hello World" >> message
+SET "Line1\nLine2" >> multiline
+SET "C:\\Users\\Documents" >> path
 ```
 
 ---
@@ -67,7 +77,13 @@ MATH num1 * num2 >> result
 MATH num1 ceil >> result
 MATH 16 sqrt >> result
 MATH a * 2 + b / c - 3 >> result
+MATH -5 >> neg  // Unary minus
+MATH -(a + b) >> negated  // Unary minus on expression
 ```
+
+**Unary Operators:**
+- `-value` - Negation
+- `+value` - Identity (returns the same value)
 
 ---
 
@@ -178,20 +194,39 @@ END
 ---
 
 ### `FOR` - Define a FOR loop
-Defines a simple for loop, provides an iteration variable and a range
+Defines a for loop with an iteration variable, start value, end value, and optional step.
 
 **Syntax:**
 ```
-FOR (iterator) (start) (end)
+FOR (iterator) (start) (end) [step]
 ENDFOR
 ```
 
-**Important Notes:**
-- FOR loops can be nested but it will tank performance a little
+**Parameters:**
+- `iterator` - Variable name for the loop counter
+- `start` - Starting value (inclusive)
+- `end` - Ending value (inclusive)
+- `step` - Optional step size (default: 1, can be negative for reverse loops)
 
-**Example:**
+**Important Notes:**
+- FOR loops can be nested but it will impact performance
+- Step must be non-zero and cannot change direction (positive step: end >= start, negative step: end <= start)
+
+**Examples:**
 ```
-FOR i num1 num2
+FOR i 0 5      // Loop from 0 to 5, step 1 (default)
+  PRINT i
+ENDFOR
+
+FOR i 0 10 2   // Loop from 0 to 10, step 2
+  PRINT i
+ENDFOR
+
+FOR i 10 0 -1  // Reverse loop from 10 to 0
+  PRINT i
+ENDFOR
+
+FOR i 10 0 -2  // Reverse loop from 10 to 0, step -2
   PRINT i
 ENDFOR
 ```
@@ -419,6 +454,56 @@ END OF MEMORY DUMP
 
 ---
 
+### `MEMSTATS` - Memory Statistics
+Displays or stores memory usage statistics including variable counts, estimated memory usage, procedure depth, and remaining variable capacity.
+
+**Syntax:**
+```
+MEMSTATS
+MEMSTATS >> variable
+```
+
+**Examples:**
+```
+SET 10 >> x
+SET 20 >> y
+SET "hello" >> greeting
+MEMSTATS
+```
+
+**Output Format (to buffer):**
+```
+=== MEMORY STATISTICS ===
+Global Variables: 3
+Local Variables: 0
+Global Memory: ~50 bytes
+Local Memory: ~0 bytes
+Procedure Depth: 0
+Total Ticks: 3
+```
+
+**Example (storing to variable):**
+```
+SET 10 >> x
+MEMSTATS >> stats
+PRINT stats
+```
+
+**Output (to variable):**
+```
+STATS:GlobalVars=1,LocalVars=0,GlobalMem=8B,LocalMem=0B,ProcDepth=0
+```
+
+**Features:**
+- Counts global and local variables
+- Estimates memory usage (rough approximation)
+- Shows current procedure nesting depth
+- Displays remaining variable capacity (if limit is set)
+- Shows total execution ticks
+- Can store stats as a string for programmatic access
+
+---
+
 ### `TICK` - Get Current Tick
 Saves the current execution tick/instruction counter to a variable.
 
@@ -447,6 +532,127 @@ IMPORT "(module_name)"
 ```
 IMPORT "list"
 IMPORT "custom_module"
+```
+
+---
+
+## String Operations
+
+PanSpark provides built-in operations for working with strings.
+
+### `CONCAT` - Concatenate Strings
+Concatenates two strings together and stores the result in a variable.
+
+**Syntax:**
+```
+CONCAT (string/number) (string/number) >> (variable)
+```
+
+**Example:**
+```
+SET "Hello" >> greeting
+SET " World" >> name
+CONCAT greeting name >> message
+ECHO message  // outputs: "Hello World"
+
+SET 42 >> answer
+CONCAT "The answer is " answer >> full_message
+ECHO full_message  // outputs: "The answer is 42"
+```
+
+---
+
+### `STRLEN` - Get String Length
+Returns the length of a string.
+
+**Syntax:**
+```
+STRLEN (string/number/variable) >> (variable)
+```
+
+**Example:**
+```
+SET "Hello" >> text
+STRLEN text >> len
+PRINT len  // outputs: 5
+
+STRLEN "PanSpark" >> lang_len
+PRINT lang_len  // outputs: 8
+```
+
+---
+
+### `SUBSTR` - Extract Substring
+Extracts a substring from a string between two indices.
+
+**Syntax:**
+```
+SUBSTR (string/number/variable) (start_index) (end_index) >> (variable)
+```
+
+**Parameters:**
+- `start_index` - Starting position (inclusive)
+- `end_index` - Ending position (exclusive)
+
+**Example:**
+```
+SET "Hello World" >> text
+SUBSTR text 0 5 >> first_word
+ECHO first_word  // outputs: "Hello"
+
+SUBSTR text 6 11 >> second_word
+ECHO second_word  // outputs: "World"
+
+SET "JavaScript" >> lang
+SUBSTR lang 4 10 >> portion
+ECHO portion  // outputs: "Script"
+```
+
+---
+
+### String Escape Sequences
+
+Strings support the following escape sequences:
+
+| Escape | Description |
+|--------|-------------|
+| `\"` | Double quote |
+| `\\` | Backslash |
+| `\n` | Newline |
+| `\t` | Tab character |
+| `\r` | Carriage return |
+
+**Examples:**
+```
+ECHO "Line 1\nLine 2"           // Outputs two lines
+ECHO "Column1\tColumn2"         // Outputs with tab separator
+ECHO "She said \"Hello\""       // Outputs: She said "Hello"
+ECHO "Path: C:\\Users\\Docs"    // Outputs: Path: C:\Users\Docs
+```
+
+---
+
+### Unary Operator Enhancements
+
+The MATH operation now supports unary plus and minus operators:
+
+**Unary Minus:**
+```
+MATH -5 >> x
+PRINT x  // outputs: -5
+
+SET 10 >> num
+MATH -num >> negated
+PRINT negated  // outputs: -10
+
+MATH -(3 + 4) >> result
+PRINT result  // outputs: -7
+```
+
+**Unary Plus:**
+```
+MATH +5 >> x
+PRINT x  // outputs: 5
 ```
 
 ---
@@ -552,13 +758,31 @@ LIST_SORT list1 max  // Sorts: [50, 30, 10]
 
 ## Comments
 
-Lines starting with `//` are treated as comments and are ignored during execution.
+Comments are lines or portions of lines that are ignored during execution. PanSpark supports two comment styles:
 
-**Example:**
+**Full-line comments:** Lines starting with `//` are completely ignored.
+
+**Inline comments:** The `//` marker and everything after it on a line is ignored, allowing you to add comments after instructions.
+
+**Examples:**
 ```
-// This is a comment
-SET 10 >> num1  // This sets num1 to 10
+// This is a full-line comment
+
+SET 10 >> num1           // Inline comment: This sets num1 to 10
+MATH num1 * 2 >> result  // Another inline comment
+PRINT result             // Prints the result
 ```
+
+**Output:**
+```
+20
+```
+
+**Features:**
+- Full-line comments: `// Comment text`
+- Inline comments: Any line can have `// comment` at the end
+- Comments can contain any characters, including multiple `/` marks
+- Comments are stripped before tokenization, so they don't affect performance
 
 ---
 
@@ -641,9 +865,7 @@ DOUBLE x >> result
 PRINT result  // outputs: 10
 ```
 
----
-
-## Running PanSpark
+undefined
 
 ### Basic Usage
 
@@ -673,16 +895,129 @@ vm1.resetVM();
 
 ---
 
+## Debugging & Performance Features
+
+### Debug Mode
+
+Enable verbose execution tracing to see each instruction as it executes:
+
+```typescript
+const vm = new PanSparkVM();
+vm.setDebugMode(true);
+
+const code = `
+  SET 5 >> x
+  MATH x * 2 >> y
+  PRINT y
+`;
+
+const program = vm.run(vm.compile(code));
+while (program.next().done === false) {}
+
+// Buffer will contain debug output like:
+// [DEBUG] Line 1: SET [5, >>, x] (tick: 0)
+// [DEBUG] Line 2: MATH [x, *, 2, ...] (tick: 1)
+// [DEBUG] Line 3: PRINT [y] (tick: 2)
+// 10
+```
+
+Debug mode shows:
+- Each instruction executed
+- Instruction arguments (first 3 shown)
+- Line number in script
+- Execution tick (instruction counter)
+
+### Variable Count Limiting
+
+Restrict the number of variables a VM can create. Useful for sandboxing or resource management:
+
+```typescript
+const vm = new PanSparkVM();
+
+// Allow maximum 16 unique variables
+vm.setMaxVariableCount(16);
+
+const code = `
+  SET 1 >> a
+  SET 2 >> b
+  // ... up to 16 different variable names allowed
+`;
+
+const program = vm.run(vm.compile(code));
+while (program.next().done === false) {}
+```
+
+**Important Notes:**
+- Limit applies to the number of **unique variable names**, not total memory
+- You can **overwrite** existing variables without counting against the limit
+- Use `FREE` to remove variables and create new ones
+- Set to `null` (default) for unlimited variables
+- Throws error when limit is exceeded
+
+```typescript
+// Get current variable count
+const count = vm.getVariableCount();
+
+// Get current limit
+const limit = vm.getMaxVariableCount();
+```
+
+---
+
+## Expression Evaluation
+
+### AST-Based Evaluation
+
+PanSpark uses a modern Abstract Syntax Tree (AST) for evaluating mathematical expressions. This provides:
+
+- **Correct operator precedence**: `2 + 3 * 4` evaluates to `14` (not `20`)
+- **Right-associative power**: `2 ** 3 ** 2` evaluates to `512` (not `64`)
+- **Proper parenthesis handling**: Complex nested expressions work correctly
+- **Clean, maintainable code**: Recursive descent parser with clear structure
+
+### Supported Operations
+
+| Operator | Precedence | Description |
+|----------|-----------|-------------|
+| `()` | Highest | Parentheses (grouping) |
+| `-x`, `+x` | High | Unary minus/plus |
+| `**` | High | Exponentiation (right-associative) |
+| `*`, `/`, `%` | Medium | Multiplication, division, modulo |
+| `+`, `-` | Low | Addition, subtraction |
+
+### Examples
+
+```
+MATH 2 + 3 * 4 >> x         // x = 14 (not 20)
+MATH (2 + 3) * 4 >> x       // x = 20
+MATH 2 ** 3 >> x            // x = 8
+MATH 2 ** 3 ** 2 >> x       // x = 512 (right-associative)
+MATH -(5 + 3) >> x          // x = -8 (unary negation on expression)
+MATH 10 / 2 + 3 * 4 >> x    // x = 17
+```
+
+---
+
 ## Performance Optimizations
 
 The PanSpark VM includes several optimizations:
 
+- **Incremental FOR depth checking**: Depth is tracked during compilation (O(1) per instruction) instead of O(n²) lookup
 - **Pre-compiled instructions**: Jump targets and custom handlers are cached during compilation
+- **FOR loop optimization**: ENDFOR indices are pre-computed during compilation to eliminate runtime O(n) lookups
 - **Inline math operations**: Common operators are inlined for faster execution
 - **Object pooling**: Stack frames for procedure calls are reused
 - **Batch execution**: Sequential non-blocking instructions can be processed together
+- **Recursive depth limiting**: Prevents stack overflow with configurable recursion limits (default: 1000)
+- **Step-based FOR loops**: Support for forward and reverse iteration with configurable step sizes
 
-These optimizations are transparent to script writers but provide significant performance benefits.
+### Compilation Performance
+
+- **Single-pass tokenization**: No redundant parsing
+- **Pre-resolved jump points**: Jump targets validated and cached at compile time
+- **Depth tracking optimization**: FOR/ENDFOR matching done in O(n) single pass, not O(n²)
+
+These optimizations are transparent to script writers but provide significant performance benefits, especially for complex programs with nested loops and large scripts.
 
 ---
 
@@ -803,5 +1138,42 @@ PRINT numbers
 LIST_SET 999 2 >> numbers
 ECHO "After setting index 2 to 999:"
 PRINT numbers
+```
+
+### String Operations Example
+```
+// Basic string concatenation
+SET "Hello" >> greeting
+SET " World" >> target
+CONCAT greeting target >> message
+ECHO message  // outputs: "Hello World"
+
+// String length
+STRLEN message >> len
+ECHO "Length:"
+PRINT len
+
+// Substring operations
+SUBSTR message 0 5 >> first_part
+ECHO first_part  // outputs: "Hello"
+
+SUBSTR message 6 11 >> second_part
+ECHO second_part  // outputs: "World"
+
+// String with escape sequences
+SET "Line1\nLine2\nLine3" >> multiline
+ECHO multiline
+
+// Combining numbers and strings
+SET 42 >> answer
+SET "The answer is " >> prefix
+CONCAT prefix answer >> full_answer
+ECHO full_answer  // outputs: "The answer is 42"
+
+// Using unary operators
+MATH -10 >> negative
+SET "Value: " >> label
+CONCAT label negative >> result
+ECHO result  // outputs: "Value: -10"
 ```
 
