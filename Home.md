@@ -26,11 +26,11 @@ By design, PanSpark executes only one operation per line of code, making it high
 ## OpCode Reference
 
 ### `SET` - Variable Assignment
-Allows you to set a variable from a Number, String literal, or an existing variable. If only a variable name is provided, it defaults to 0.
+Allows you to set a variable from a Number or an existing variable. If only a variable name is provided, it defaults to 0.
 
 **Syntax:**
 ```
-SET (Number/String/variable) >> <variable>
+SET (Number/variable) >> <variable>
 SET <variable>
 ```
 
@@ -39,16 +39,6 @@ SET <variable>
 SET 10 >> num1
 SET num1 >> result
 SET counter        // Sets counter to 0
-SET "Hello" >> greeting
-SET "World" >> name
-```
-
-**String Literals:**
-Strings are enclosed in double quotes and support escape sequences (see String Operations section).
-```
-SET "Hello World" >> message
-SET "Line1\nLine2" >> multiline
-SET "C:\\Users\\Documents" >> path
 ```
 
 ---
@@ -77,13 +67,7 @@ MATH num1 * num2 >> result
 MATH num1 ceil >> result
 MATH 16 sqrt >> result
 MATH a * 2 + b / c - 3 >> result
-MATH -5 >> neg  // Unary minus
-MATH -(a + b) >> negated  // Unary minus on expression
 ```
-
-**Unary Operators:**
-- `-value` - Negation
-- `+value` - Identity (returns the same value)
 
 ---
 
@@ -194,39 +178,20 @@ END
 ---
 
 ### `FOR` - Define a FOR loop
-Defines a for loop with an iteration variable, start value, end value, and optional step.
+Defines a simple for loop, provides an iteration variable and a range
 
 **Syntax:**
 ```
-FOR (iterator) (start) (end) [step]
+FOR (iterator) (start) (end)
 ENDFOR
 ```
-
-**Parameters:**
-- `iterator` - Variable name for the loop counter
-- `start` - Starting value (inclusive)
-- `end` - Ending value (inclusive)
-- `step` - Optional step size (default: 1, can be negative for reverse loops)
 
 **Important Notes:**
-- FOR loops can be nested but it will impact performance
-- Step must be non-zero and cannot change direction (positive step: end >= start, negative step: end <= start)
+- FOR loops can be nested but it will tank performance a little
 
-**Examples:**
+**Example:**
 ```
-FOR i 0 5      // Loop from 0 to 5, step 1 (default)
-  PRINT i
-ENDFOR
-
-FOR i 0 10 2   // Loop from 0 to 10, step 2
-  PRINT i
-ENDFOR
-
-FOR i 10 0 -1  // Reverse loop from 10 to 0
-  PRINT i
-ENDFOR
-
-FOR i 10 0 -2  // Reverse loop from 10 to 0, step -2
+FOR i num1 num2
   PRINT i
 ENDFOR
 ```
@@ -276,14 +241,15 @@ Defines a procedure (function) with isolated memory scope. Procedures can accept
 
 **Syntax:**
 ```
-PROC (name) ((variables separated by ,))
+PROC (name) ((variables separated by ,)) {
   // procedure body
-ENDPROC
+}
 ```
 
 **Important Notes:**
 - The name must be separated from the argument parentheses
-- Use `ENDPROC` to mark the end of the procedure
+- Use curly brackets `{}` to define the procedure body
+- The closing brace `}` must be on its own line
 - Procedures have their own isolated memory layer
 - Cannot jump outside of a procedure's scope
 - Arguments defined in the procedure can be used within it
@@ -453,56 +419,6 @@ END OF MEMORY DUMP
 
 ---
 
-### `MEMSTATS` - Memory Statistics
-Displays or stores memory usage statistics including variable counts, estimated memory usage, procedure depth, and remaining variable capacity.
-
-**Syntax:**
-```
-MEMSTATS
-MEMSTATS >> variable
-```
-
-**Examples:**
-```
-SET 10 >> x
-SET 20 >> y
-SET "hello" >> greeting
-MEMSTATS
-```
-
-**Output Format (to buffer):**
-```
-=== MEMORY STATISTICS ===
-Global Variables: 3
-Local Variables: 0
-Global Memory: ~50 bytes
-Local Memory: ~0 bytes
-Procedure Depth: 0
-Total Ticks: 3
-```
-
-**Example (storing to variable):**
-```
-SET 10 >> x
-MEMSTATS >> stats
-PRINT stats
-```
-
-**Output (to variable):**
-```
-STATS:GlobalVars=1,LocalVars=0,GlobalMem=8B,LocalMem=0B,ProcDepth=0
-```
-
-**Features:**
-- Counts global and local variables
-- Estimates memory usage (rough approximation)
-- Shows current procedure nesting depth
-- Displays remaining variable capacity (if limit is set)
-- Shows total execution ticks
-- Can store stats as a string for programmatic access
-
----
-
 ### `TICK` - Get Current Tick
 Saves the current execution tick/instruction counter to a variable.
 
@@ -519,123 +435,18 @@ PRINT current_tick
 
 ---
 
-## String Operations
-
-PanSpark provides built-in operations for working with strings.
-
-### `CONCAT` - Concatenate Strings
-Concatenates two strings together and stores the result in a variable.
+### `IMPORT` - Import Module
+Imports a module containing custom OpCodes. Modules must be loaded programmatically before the script runs.
 
 **Syntax:**
 ```
-CONCAT (string/number) (string/number) >> (variable)
+IMPORT "(module_name)"
 ```
 
 **Example:**
 ```
-SET "Hello" >> greeting
-SET " World" >> name
-CONCAT greeting name >> message
-ECHO message  // outputs: "Hello World"
-
-SET 42 >> answer
-CONCAT "The answer is " answer >> full_message
-ECHO full_message  // outputs: "The answer is 42"
-```
-
----
-
-### `STRLEN` - Get String Length
-Returns the length of a string.
-
-**Syntax:**
-```
-STRLEN (string/number/variable) >> (variable)
-```
-
-**Example:**
-```
-SET "Hello" >> text
-STRLEN text >> len
-PRINT len  // outputs: 5
-
-STRLEN "PanSpark" >> lang_len
-PRINT lang_len  // outputs: 8
-```
-
----
-
-### `SUBSTR` - Extract Substring
-Extracts a substring from a string between two indices.
-
-**Syntax:**
-```
-SUBSTR (string/number/variable) (start_index) (end_index) >> (variable)
-```
-
-**Parameters:**
-- `start_index` - Starting position (inclusive)
-- `end_index` - Ending position (exclusive)
-
-**Example:**
-```
-SET "Hello World" >> text
-SUBSTR text 0 5 >> first_word
-ECHO first_word  // outputs: "Hello"
-
-SUBSTR text 6 11 >> second_word
-ECHO second_word  // outputs: "World"
-
-SET "JavaScript" >> lang
-SUBSTR lang 4 10 >> portion
-ECHO portion  // outputs: "Script"
-```
-
----
-
-### String Escape Sequences
-
-Strings support the following escape sequences:
-
-| Escape | Description |
-|--------|-------------|
-| `\"` | Double quote |
-| `\\` | Backslash |
-| `\n` | Newline |
-| `\t` | Tab character |
-| `\r` | Carriage return |
-
-**Examples:**
-```
-ECHO "Line 1\nLine 2"           // Outputs two lines
-ECHO "Column1\tColumn2"         // Outputs with tab separator
-ECHO "She said \"Hello\""       // Outputs: She said "Hello"
-ECHO "Path: C:\\Users\\Docs"    // Outputs: Path: C:\Users\Docs
-```
-
----
-
-### Unary Operator Enhancements
-
-The MATH operation now supports unary plus and minus operators:
-
-**Unary Minus:**
-```
-MATH -5 >> x
-PRINT x  // outputs: -5
-
-SET 10 >> num
-MATH -num >> negated
-PRINT negated  // outputs: -10
-
-MATH -(3 + 4) >> result
-PRINT result  // outputs: -7
-```
-
-**Unary Plus:**
-```
-MATH +5 >> x
-PRINT x  // outputs: 5
+IMPORT "list"
+IMPORT "custom_module"
 ```
 
 ---
@@ -741,31 +552,13 @@ LIST_SORT list1 max  // Sorts: [50, 30, 10]
 
 ## Comments
 
-Comments are lines or portions of lines that are ignored during execution. PanSpark supports two comment styles:
+Lines starting with `//` are treated as comments and are ignored during execution.
 
-**Full-line comments:** Lines starting with `//` are completely ignored.
-
-**Inline comments:** The `//` marker and everything after it on a line is ignored, allowing you to add comments after instructions.
-
-**Examples:**
+**Example:**
 ```
-// This is a full-line comment
-
-SET 10 >> num1           // Inline comment: This sets num1 to 10
-MATH num1 * 2 >> result  // Another inline comment
-PRINT result             // Prints the result
+// This is a comment
+SET 10 >> num1  // This sets num1 to 10
 ```
-
-**Output:**
-```
-20
-```
-
-**Features:**
-- Full-line comments: `// Comment text`
-- Inline comments: Any line can have `// comment` at the end
-- Comments can contain any characters, including multiple `/` marks
-- Comments are stripped before tokenization, so they don't affect performance
 
 ---
 
@@ -848,7 +641,9 @@ DOUBLE x >> result
 PRINT result  // outputs: 10
 ```
 
-undefined
+---
+
+## Running PanSpark
 
 ### Basic Usage
 
@@ -878,216 +673,16 @@ vm1.resetVM();
 
 ---
 
-## Debugging & Performance Features
-
-### Debug Mode
-
-Enable verbose execution tracing to see each instruction as it executes:
-
-```typescript
-const vm = new PanSparkVM();
-vm.setDebugMode(true);
-
-const code = `
-  SET 5 >> x
-  MATH x * 2 >> y
-  PRINT y
-`;
-
-const program = vm.run(vm.compile(code));
-while (program.next().done === false) {}
-
-// Buffer will contain debug output like:
-// [DEBUG] Line 1: SET [5, >>, x] (tick: 0)
-// [DEBUG] Line 2: MATH [x, *, 2, ...] (tick: 1)
-// [DEBUG] Line 3: PRINT [y] (tick: 2)
-// 10
-```
-
-Debug mode shows:
-- Each instruction executed
-- Instruction arguments (first 3 shown)
-- Line number in script
-- Execution tick (instruction counter)
-
-### Variable Count Limiting
-
-Restrict the number of variables a VM can create. Useful for sandboxing or resource management:
-
-```typescript
-const vm = new PanSparkVM();
-
-// Allow maximum 16 unique variables
-vm.setMaxVariableCount(16);
-
-const code = `
-  SET 1 >> a
-  SET 2 >> b
-  // ... up to 16 different variable names allowed
-`;
-
-const program = vm.run(vm.compile(code));
-while (program.next().done === false) {}
-```
-
-**Important Notes:**
-- Limit applies to the number of **unique variable names**, not total memory
-- You can **overwrite** existing variables without counting against the limit
-- Use `FREE` to remove variables and create new ones
-- Set to `null` (default) for unlimited variables
-- Throws error when limit is exceeded
-
-```typescript
-// Get current variable count
-const count = vm.getVariableCount();
-
-// Get current limit
-const limit = vm.getMaxVariableCount();
-```
-
----
-
-## State Cloning & Persistence
-
-PanSpark VMs can save and restore their complete execution state, enabling checkpoint-and-resume workflows, state persistence, and advanced debugging scenarios.
-
-### Saving State
-
-Use `saveState()` to capture the current VM state including all variables, execution position, and control flow:
-
-```typescript
-const vm = new PanSparkVM();
-const code = `
-  SET 42 >> x
-  SET 100 >> y
-  MATH x + y >> z
-`;
-const instructions = vm.compile(code);
-const gen = vm.run(instructions);
-
-// Execute first 2 steps
-gen.next();
-gen.next();
-
-// Save state
-const savedState = vm.saveState(instructions);
-```
-
-### Restoring State
-
-Use `loadState()` to restore a previously saved state into a new (or existing) VM:
-
-```typescript
-// Restore to new VM
-const vm2 = new PanSparkVM();
-const restoredInstructions = vm2.loadState(savedState);
-```
-
-### Resuming Execution from Checkpoint
-
-After restoring state, you can continue execution from where it left off:
-
-```typescript
-const vm = new PanSparkVM();
-const code = `
-  SET 0 >> i
-  POINT loop_start
-  PRINT i
-  MATH i + 1 >> i
-  IF i < 3 >> loop_start
-  ECHO "Done"
-`;
-const instructions = vm.compile(code);
-const gen = vm.run(instructions);
-
-// Run first 5 steps
-for (let j = 0; j < 5; j++) {
-  gen.next();
-}
-
-// Save state at checkpoint
-const savedState = vm.saveState(instructions);
-
-// Restore and continue on new VM
-const vm2 = new PanSparkVM();
-const restoredInstructions = vm2.loadState(savedState)!;
-const gen2 = vm2.run(restoredInstructions);
-
-// Complete execution from checkpoint
-while (gen2.next().done === false) {}
-```
-
-### State Serialization Format
-
-- States are serialized as strings (max 32767 characters)
-- State includes all variables (numbers, strings, lists)
-- Preserves execution counter, procedure stack, and FOR loop state
-- Compatible across different VM instances
-
-### Important Notes
-
-- States are VM snapshots - they capture all memory and execution context
-- Serialized state strings should not be manually edited
-- State size is limited to 32767 characters for safety
-- Use `saveState()` during execution (generator in progress) or after completion
-- Restoring corrupted state will throw an error
-
----
-
-## Expression Evaluation
-
-### AST-Based Evaluation
-
-PanSpark uses a modern Abstract Syntax Tree (AST) for evaluating mathematical expressions. This provides:
-
-- **Correct operator precedence**: `2 + 3 * 4` evaluates to `14` (not `20`)
-- **Right-associative power**: `2 ** 3 ** 2` evaluates to `512` (not `64`)
-- **Proper parenthesis handling**: Complex nested expressions work correctly
-- **Clean, maintainable code**: Recursive descent parser with clear structure
-
-### Supported Operations
-
-| Operator | Precedence | Description |
-|----------|-----------|-------------|
-| `()` | Highest | Parentheses (grouping) |
-| `-x`, `+x` | High | Unary minus/plus |
-| `**` | High | Exponentiation (right-associative) |
-| `*`, `/`, `%` | Medium | Multiplication, division, modulo |
-| `+`, `-` | Low | Addition, subtraction |
-
-### Examples
-
-```
-MATH 2 + 3 * 4 >> x         // x = 14 (not 20)
-MATH (2 + 3) * 4 >> x       // x = 20
-MATH 2 ** 3 >> x            // x = 8
-MATH 2 ** 3 ** 2 >> x       // x = 512 (right-associative)
-MATH -(5 + 3) >> x          // x = -8 (unary negation on expression)
-MATH 10 / 2 + 3 * 4 >> x    // x = 17
-```
-
----
-
 ## Performance Optimizations
 
 The PanSpark VM includes several optimizations:
 
-- **Incremental FOR depth checking**: Depth is tracked during compilation (O(1) per instruction) instead of O(n²) lookup
 - **Pre-compiled instructions**: Jump targets and custom handlers are cached during compilation
-- **FOR loop optimization**: ENDFOR indices are pre-computed during compilation to eliminate runtime O(n) lookups
 - **Inline math operations**: Common operators are inlined for faster execution
 - **Object pooling**: Stack frames for procedure calls are reused
 - **Batch execution**: Sequential non-blocking instructions can be processed together
-- **Recursive depth limiting**: Prevents stack overflow with configurable recursion limits (default: 1000)
-- **Step-based FOR loops**: Support for forward and reverse iteration with configurable step sizes
 
-### Compilation Performance
-
-- **Single-pass tokenization**: No redundant parsing
-- **Pre-resolved jump points**: Jump targets validated and cached at compile time
-- **Depth tracking optimization**: FOR/ENDFOR matching done in O(n) single pass, not O(n²)
-
-These optimizations are transparent to script writers but provide significant performance benefits, especially for complex programs with nested loops and large scripts.
+These optimizations are transparent to script writers but provide significant performance benefits.
 
 ---
 
@@ -1132,7 +727,7 @@ END
 
 ### Factorial Calculator
 ```
-PROC factorial (n)
+PROC factorial (n) {
   IF n <= 1 >> base_case
   MATH n - 1 >> n_minus_1
   CALL factorial (n_minus_1) >> result
@@ -1141,7 +736,7 @@ PROC factorial (n)
   
   POINT base_case
   RETURN 1
-ENDPROC
+}
 
 SET 5 >> input
 CALL factorial (input) >> result
@@ -1210,40 +805,380 @@ ECHO "After setting index 2 to 999:"
 PRINT numbers
 ```
 
-### String Operations Example
+---
+
+## New Features (v0.4.0)
+
+### `TYPEOF` - Type Introspection
+
+Gets the type of a variable at runtime. Returns one of: `number`, `string`, `list`, or `undefined`.
+
+**Syntax:**
 ```
-// Basic string concatenation
-SET "Hello" >> greeting
-SET " World" >> target
-CONCAT greeting target >> message
-ECHO message  // outputs: "Hello World"
+TYPEOF <variable> >> <result>
+```
 
-// String length
-STRLEN message >> len
-ECHO "Length:"
-PRINT len
+**Example:**
+```panspark
+SET 42 >> num
+SET "hello" >> str
+LIST_CREATE mylist
 
-// Substring operations
-SUBSTR message 0 5 >> first_part
-ECHO first_part  // outputs: "Hello"
+TYPEOF num >> type1
+TYPEOF str >> type2
+TYPEOF mylist >> type3
+TYPEOF undefined_var >> type4
 
-SUBSTR message 6 11 >> second_part
-ECHO second_part  // outputs: "World"
+PRINT type1  // outputs: number
+PRINT type2  // outputs: string
+PRINT type3  // outputs: list
+PRINT type4  // outputs: undefined
+```
 
-// String with escape sequences
-SET "Line1\nLine2\nLine3" >> multiline
-ECHO multiline
+---
 
-// Combining numbers and strings
-SET 42 >> answer
-SET "The answer is " >> prefix
-CONCAT prefix answer >> full_answer
-ECHO full_answer  // outputs: "The answer is 42"
+### String Functions
 
-// Using unary operators
-MATH -10 >> negative
-SET "Value: " >> label
-CONCAT label negative >> result
-ECHO result  // outputs: "Value: -10"
+#### `STR_UPPER` - Convert to Uppercase
+
+**Syntax:**
+```
+STR_UPPER <string> >> <result>
+```
+
+**Example:**
+```panspark
+SET hello >> str
+STR_UPPER str >> upper
+PRINT upper  // outputs: HELLO
+```
+
+#### `STR_LOWER` - Convert to Lowercase
+
+**Syntax:**
+```
+STR_LOWER <string> >> <result>
+```
+
+**Example:**
+```panspark
+SET WORLD >> str
+STR_LOWER str >> lower
+PRINT lower  // outputs: world
+```
+
+#### `STR_TRIM` - Remove Whitespace
+
+**Syntax:**
+```
+STR_TRIM <string> >> <result>
+```
+
+**Example:**
+```panspark
+SET "  hello  " >> str
+STR_TRIM str >> trimmed
+PRINT trimmed  // outputs: hello
+```
+
+#### `STR_REPLACE` - Find and Replace Text
+
+**Syntax:**
+```
+STR_REPLACE <string> <find> <replace> >> <result>
+```
+
+**Example:**
+```panspark
+SET "hello world" >> str
+STR_REPLACE str "world" "universe" >> replaced
+PRINT replaced  // outputs: hello universe
+```
+
+#### `STR_CONTAINS` - Check for Substring
+
+Returns 1 if found, 0 if not found.
+
+**Syntax:**
+```
+STR_CONTAINS <string> <substring> >> <result>
+```
+
+**Example:**
+```panspark
+SET "hello world" >> str
+STR_CONTAINS str "world" >> found
+PRINT found  // outputs: 1
+
+STR_CONTAINS str "xyz" >> found2
+PRINT found2  // outputs: 0
+```
+
+#### `STR_CHAR` - Get Character at Index
+
+**Syntax:**
+```
+STR_CHAR <string> <index> >> <result>
+```
+
+**Example:**
+```panspark
+SET "hello" >> str
+STR_CHAR str 1 >> char
+PRINT char  // outputs: e
+```
+
+---
+
+### Advanced List Operations
+
+#### `LIST_LENGTH` - Get List Size
+
+**Syntax:**
+```
+LIST_LENGTH <list> >> <result>
+```
+
+**Example:**
+```panspark
+LIST_CREATE mylist
+LIST_PUSH 10 >> mylist
+LIST_PUSH 20 >> mylist
+LIST_PUSH 30 >> mylist
+LIST_LENGTH mylist >> len
+PRINT len  // outputs: 3
+```
+
+#### `LIST_REVERSE` - Reverse a List
+
+**Syntax:**
+```
+LIST_REVERSE <list> >> <result>
+```
+
+**Example:**
+```panspark
+LIST_CREATE mylist
+LIST_PUSH 1 >> mylist
+LIST_PUSH 2 >> mylist
+LIST_PUSH 3 >> mylist
+LIST_REVERSE mylist >> reversed
+LIST_GET reversed 0 >> first
+PRINT first  // outputs: 3
+```
+
+#### `LIST_FIND` / `LIST_INDEX_OF` - Find Element
+
+Returns the index of the element, or -1 if not found.
+
+**Syntax:**
+```
+LIST_FIND <list> <value> >> <result>
+LIST_INDEX_OF <list> <value> >> <result>
+```
+
+**Example:**
+```panspark
+LIST_CREATE mylist
+LIST_PUSH 10 >> mylist
+LIST_PUSH 20 >> mylist
+LIST_PUSH 30 >> mylist
+LIST_FIND mylist 20 >> index
+PRINT index  // outputs: 1
+
+LIST_FIND mylist 99 >> notfound
+PRINT notfound  // outputs: -1
+```
+
+#### `LIST_CONTAINS` - Check if Contains Value
+
+Returns 1 if found, 0 if not.
+
+**Syntax:**
+```
+LIST_CONTAINS <list> <value> >> <result>
+```
+
+**Example:**
+```panspark
+LIST_CREATE mylist
+LIST_PUSH 10 >> mylist
+LIST_PUSH 20 >> mylist
+LIST_CONTAINS mylist 20 >> found
+PRINT found  // outputs: 1
+```
+
+#### `LIST_REMOVE` - Remove Element from List
+
+Removes element at index and returns the removed value.
+
+**Syntax:**
+```
+LIST_REMOVE <list> <index> >> <result>
+```
+
+**Example:**
+```panspark
+LIST_CREATE mylist
+LIST_PUSH 10 >> mylist
+LIST_PUSH 20 >> mylist
+LIST_PUSH 30 >> mylist
+LIST_REMOVE mylist 1 >> removed
+PRINT removed  // outputs: 20
+LIST_LENGTH mylist >> len
+PRINT len  // outputs: 2
+```
+
+---
+
+### Logical Operators in Conditionals
+
+Use `AND`, `OR`, and `NOT` for complex conditions:
+
+#### AND Operator
+
+**Syntax:**
+```
+IF <expr1> <op1> <expr2> AND <expr3> <op2> <expr4> >> <label>
+```
+
+**Example:**
+```panspark
+SET 10 >> x
+SET 20 >> y
+IF x < 15 AND y > 10 >> success
+ECHO "At least one condition failed"
+JUMP end
+POINT success
+ECHO "Both conditions are true"
+POINT end
+```
+
+#### OR Operator
+
+**Syntax:**
+```
+IF <expr1> <op1> <expr2> OR <expr3> <op2> <expr4> >> <label>
+```
+
+**Example:**
+```panspark
+SET 10 >> x
+SET 5 >> y
+IF x > 20 OR y < 10 >> either_true
+ECHO "Both conditions failed"
+JUMP end
+POINT either_true
+ECHO "At least one condition is true"
+POINT end
+```
+
+#### NOT Operator
+
+**Syntax:**
+```
+IF NOT <variable> >> <label>
+```
+
+**Example:**
+```panspark
+SET 0 >> x
+IF NOT x >> x_is_zero
+ECHO "X is not zero"
+JUMP end
+POINT x_is_zero
+ECHO "X is zero"
+POINT end
+```
+
+---
+
+### Error Handling with TRY-CATCH
+
+PanSpark includes error handling with humorous error messages. When an error is caught, it's prefixed with "☠️ OH NOES! 💥".
+
+**Syntax:**
+```
+TRY <error_variable>
+  // Code that might fail
+CATCH
+  // Handle the error
+ENDTRY
+```
+
+**Example - Catching Errors:**
+```panspark
+TRY error
+  MATH 10 / 0 >> result  // This will throw!
+  ECHO "This won't execute"
+CATCH
+  PRINT error  // outputs: ☠️ OH NOES! Division by zero error: cannot divide 10 by 0 💥
+ENDTRY
+```
+
+**Manual Error Throwing:**
+```panspark
+TRY err
+  THROW "Something went wrong!"
+CATCH
+  PRINT err  // outputs: Something went wrong!
+ENDTRY
+```
+
+**Catching Undefined Variables:**
+```panspark
+TRY err
+  PRINT undefined_variable
+CATCH
+  ECHO "Caught undefined variable error"
+ENDTRY
+```
+
+**Nested Try Blocks:**
+```panspark
+TRY outer_err
+  TRY inner_err
+    THROW "Inner error"
+  CATCH
+    ECHO "Inner catch"
+  ENDTRY
+  ECHO "After inner try"
+CATCH
+  ECHO "Outer catch"
+ENDTRY
+```
+
+---
+
+## State Persistence with New Features
+
+The `saveState()` and `loadState()` functions now include:
+
+- **TRY-CATCH stack**: Current try-catch block state with error information
+- **Error tracking**: Last error message that occurred
+
+This allows you to save and resume program execution with all error handling state preserved:
+
+```typescript
+const vm = new PanSparkVM();
+const code = `...`;
+const instructions = vm.compile(code);
+const program = vm.run(instructions);
+
+// Run partial execution
+for (let i = 0; i < 10; i++) {
+  program.next();
+}
+
+// Save state (including TRY-CATCH state)
+const savedState = vm.saveState(instructions);
+
+// Load state in a new VM
+const vm2 = new PanSparkVM();
+const restoredInstructions = vm2.loadState(savedState);
+const program2 = vm2.run(restoredInstructions);
+
+// Continue execution
+while (program2.next().done === false) {}
 ```
 
