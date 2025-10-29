@@ -807,9 +807,9 @@ PRINT numbers
 
 ---
 
-## New Features (v0.4.0)
+## Type Introspection
 
-### `TYPEOF` - Type Introspection
+### `TYPEOF` - Check Variable Type
 
 Gets the type of a variable at runtime. Returns one of: `number`, `string`, `list`, or `undefined`.
 
@@ -837,7 +837,7 @@ PRINT type4  // outputs: undefined
 
 ---
 
-### String Functions
+## String Functions
 
 #### `STR_UPPER` - Convert to Uppercase
 
@@ -930,7 +930,7 @@ PRINT char  // outputs: e
 
 ---
 
-### Advanced List Operations
+## Advanced List Operations
 
 #### `LIST_LENGTH` - Get List Size
 
@@ -1031,7 +1031,7 @@ PRINT len  // outputs: 2
 
 ---
 
-### Logical Operators in Conditionals
+## Logical Operators in Conditionals
 
 Use `AND`, `OR`, and `NOT` for complex conditions:
 
@@ -1093,9 +1093,9 @@ POINT end
 
 ---
 
-### Error Handling with TRY-CATCH
+## Error Handling with TRY-CATCH
 
-PanSpark includes error handling with humorous error messages. When an error is caught, it's prefixed with "☠️ OH NOES! 💥".
+PanSpark includes error handling. When an error is caught, it's output to the buffer and stored in the error variable.
 
 **Syntax:**
 ```
@@ -1112,7 +1112,7 @@ TRY error
   MATH 10 / 0 >> result  // This will throw!
   ECHO "This won't execute"
 CATCH
-  PRINT error  // outputs: ☠️ OH NOES! Division by zero error: cannot divide 10 by 0 💥
+  PRINT error  // outputs: Division by zero error: cannot divide 10 by 0
 ENDTRY
 ```
 
@@ -1150,14 +1150,9 @@ ENDTRY
 
 ---
 
-## State Persistence with New Features
+## State Persistence
 
-The `saveState()` and `loadState()` functions now include:
-
-- **TRY-CATCH stack**: Current try-catch block state with error information
-- **Error tracking**: Last error message that occurred
-
-This allows you to save and resume program execution with all error handling state preserved:
+The `saveState()` and `loadState()` functions allow you to save and resume program execution with all state preserved, including error handling state:
 
 ```typescript
 const vm = new PanSparkVM();
