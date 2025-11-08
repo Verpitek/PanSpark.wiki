@@ -12,7 +12,7 @@ By design, PanSpark executes only one operation per line of code, making it high
   - `Number`: JavaScript Number type
   - `String`: Text strings
   - `List`: Arrays of numbers
-  
+
   However, for script writers, the language primarily works with numbers for most operations.
 
 - **Data Piping**: The `>>` operator means piping or moving data. For example:
@@ -71,35 +71,27 @@ MATH a * 2 + b / c - 3 >> result
 
 ---
 
-### `PRINT` - Print Variables
-Prints variables or numbers to the output buffer.
+### `PRINT` - Print Output
+Prints values to the output buffer. Can handle variables, numbers, and string literals.
 
 **Syntax:**
 ```
-PRINT (Number/variable)
+PRINT (Number/variable/"string")
 ```
 
-**Example:**
+**Examples:**
 ```
-PRINT 10
-PRINT result
-```
-
----
-
-### `ECHO` - Print Strings
-Prints string-based messages to the output buffer.
-
-**Syntax:**
-```
-ECHO "(text)"
+PRINT 10                    // Prints: 10
+PRINT result               // Prints the value of 'result' variable
+PRINT "Hello World!"       // Prints: Hello World!
+PRINT "Computation complete" // Prints: Computation complete
 ```
 
-**Example:**
-```
-ECHO "Hello World!"
-ECHO "Computation complete"
-```
+**Note:** PRINT is the universal output command that can handle:
+- Number literals: `PRINT 42`
+- Variables: `PRINT myVariable`
+- String literals: `PRINT "any text"`
+- Lists: `PRINT myList` (displays as [1,2,3])
 
 ---
 
@@ -284,7 +276,7 @@ PROC add (a, b)
 ENDPROC
 
 PROC doSomething ()
-  ECHO "Done"
+  PRINT "Done"
   RETURN
 ENDPROC
 ```
@@ -620,7 +612,7 @@ export function registerWith(vm: PanSparkVM): void {
   vm.registerOpCode("DOUBLE", (args, context) => {
     // DOUBLE varName >> result
     const inputVar = context.getVar(args[0], 0);
-    
+
     if (inputVar.type === PanSparkType.Number) {
       const doubled = Num(inputVar.value * 2);
       context.setVar(args[2], doubled);
@@ -731,7 +723,7 @@ PROC factorial (n) {
   CALL factorial (n_minus_1) >> result
   MATH n * result >> final
   RETURN final
-  
+
   POINT base_case
   RETURN 1
 }
@@ -762,13 +754,13 @@ END
 FOR i 0 3
   FOR j 0 3
     IF j == 2 JUMP inner_break
-    ECHO "Inner loop"
+    PRINT "Inner loop"
     JUMP inner_next
     POINT inner_break
     BREAK
     POINT inner_next
   ENDFOR
-  ECHO "Outer loop"
+  PRINT "Outer loop"
 ENDFOR
 ```
 
@@ -784,22 +776,22 @@ LIST_PUSH 20 >> numbers
 
 // Get and print first element
 LIST_GET numbers 0 >> first
-ECHO "First element:"
+PRINT "First element:"
 PRINT first
 
 // Sort ascending
 LIST_SORT numbers min
-ECHO "Sorted (ascending):"
+PRINT "Sorted (ascending):"
 PRINT numbers
 
 // Sort descending
 LIST_SORT numbers max
-ECHO "Sorted (descending):"
+PRINT "Sorted (descending):"
 PRINT numbers
 
 // Modify an element
 LIST_SET 999 2 >> numbers
-ECHO "After setting index 2 to 999:"
+PRINT "After setting index 2 to 999:"
 PRINT numbers
 ```
 
@@ -1045,10 +1037,10 @@ IF <expr1> <op1> <expr2> AND <expr3> <op2> <expr4> >> <label>
 SET 10 >> x
 SET 20 >> y
 IF x < 15 AND y > 10 >> success
-ECHO "At least one condition failed"
+PRINT "At least one condition failed"
 JUMP end
 POINT success
-ECHO "Both conditions are true"
+PRINT "Both conditions are true"
 POINT end
 ```
 
@@ -1064,10 +1056,10 @@ IF <expr1> <op1> <expr2> OR <expr3> <op2> <expr4> >> <label>
 SET 10 >> x
 SET 5 >> y
 IF x > 20 OR y < 10 >> either_true
-ECHO "Both conditions failed"
+PRINT "Both conditions failed"
 JUMP end
 POINT either_true
-ECHO "At least one condition is true"
+PRINT "At least one condition is true"
 POINT end
 ```
 
@@ -1082,10 +1074,10 @@ IF NOT <variable> >> <label>
 ```panspark
 SET 0 >> x
 IF NOT x >> x_is_zero
-ECHO "X is not zero"
+PRINT "X is not zero"
 JUMP end
 POINT x_is_zero
-ECHO "X is zero"
+PRINT "X is zero"
 POINT end
 ```
 
@@ -1108,7 +1100,7 @@ ENDTRY
 ```panspark
 TRY error
   MATH 10 / 0 >> result  // This will throw!
-  ECHO "This won't execute"
+  PRINT "This won't execute"
 CATCH
   PRINT error  // outputs: Division by zero error: cannot divide 10 by 0
 ENDTRY
@@ -1128,7 +1120,7 @@ ENDTRY
 TRY err
   PRINT undefined_variable
 CATCH
-  ECHO "Caught undefined variable error"
+  PRINT "Caught undefined variable error"
 ENDTRY
 ```
 
@@ -1138,11 +1130,11 @@ TRY outer_err
   TRY inner_err
     THROW "Inner error"
   CATCH
-    ECHO "Inner catch"
+    PRINT "Inner catch"
   ENDTRY
-  ECHO "After inner try"
+  PRINT "After inner try"
 CATCH
-  ECHO "Outer catch"
+  PRINT "Outer catch"
 ENDTRY
 ```
 
@@ -1174,4 +1166,3 @@ const program2 = vm2.run(restoredInstructions);
 // Continue execution
 while (program2.next().done === false) {}
 ```
-
