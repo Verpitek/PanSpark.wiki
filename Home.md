@@ -1211,12 +1211,17 @@ STRUCT_SET person.hobbies hobbies_list
 
 Encode PanSpark programs to QR-friendly base64 format for compact code distribution and sharing.
 
+> **Important:** PanSpark requires newlines to separate statements. Code must be properly formatted with each instruction on its own line.
+
 ### `encodeForQR()` - Encode Program to QR Format
 
 **Usage (TypeScript):**
 ```typescript
 const vm = new PanSparkVM();
-const code = `SET 10 >> x SET 20 >> y MATH x + y >> sum PRINT sum`;
+const code = `SET 10 >> x
+SET 20 >> y
+MATH x + y >> sum
+PRINT sum`;
 const encoded = vm.encodeForQR(code);
 // Returns base64-encoded string suitable for QR code generation
 ```
@@ -1226,6 +1231,7 @@ const encoded = vm.encodeForQR(code);
 - Abbreviates opcodes for maximum compression
 - Base64 encodes the result
 - Preserves statement semantics
+- Input code must have proper newline separation
 
 ### `decodeFromQR()` - Decode QR Data Back to Code
 
