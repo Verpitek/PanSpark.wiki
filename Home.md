@@ -1140,6 +1140,134 @@ ENDTRY
 
 ---
 
+## Struct Operations
+
+Structs allow you to define custom data types with typed fields. This is useful for organizing related data together.
+
+### `STRUCT` - Define a Struct Type
+
+**Syntax:**
+```
+STRUCT <StructName>
+  <fieldName>: <type>
+  <fieldName>: <type>
+  ...
+STRUCTEND
+```
+
+**Supported Types:** `number`, `string`, `list`
+
+**Example:**
+```panspark
+STRUCT Person
+  name: string
+  age: number
+  hobbies: list
+STRUCTEND
+
+STRUCT_SET person.name "Alice"
+STRUCT_SET person.age 30
+STRUCT_GET person.name >> retrieved_name
+PRINT retrieved_name  // outputs: Alice
+```
+
+### `STRUCT_GET` - Get a Field from a Struct
+
+**Syntax:**
+```
+STRUCT_GET <structVariable>.<fieldName> >> <resultVariable>
+```
+
+**Example:**
+```panspark
+STRUCT_GET person.age >> age_value
+PRINT age_value
+```
+
+### `STRUCT_SET` - Set a Field in a Struct
+
+**Syntax:**
+```
+STRUCT_SET <structVariable>.<fieldName> <value>
+```
+
+**Features:**
+- Type validation: Setting a field to an incompatible type will throw an error
+- Auto-initialization: Structs are automatically initialized when first accessed
+- Works with numbers, strings, and lists
+
+**Example:**
+```panspark
+STRUCT_SET person.age 31
+STRUCT_SET person.name "Bob"
+LIST_CREATE hobbies_list
+LIST_PUSH 1 >> hobbies_list
+STRUCT_SET person.hobbies hobbies_list
+```
+
+---
+
+## QR Code Compression
+
+Encode PanSpark programs to QR-friendly base64 format for compact code distribution and sharing.
+
+### `encodeForQR()` - Encode Program to QR Format
+
+**Usage (TypeScript):**
+```typescript
+const vm = new PanSparkVM();
+const code = `SET 10 >> x SET 20 >> y MATH x + y >> sum PRINT sum`;
+const encoded = vm.encodeForQR(code);
+// Returns base64-encoded string suitable for QR code generation
+```
+
+**Features:**
+- Removes comments and normalizes whitespace
+- Abbreviates opcodes for maximum compression
+- Base64 encodes the result
+- Preserves statement semantics
+
+### `decodeFromQR()` - Decode QR Data Back to Code
+
+**Usage (TypeScript):**
+```typescript
+const decoded = vm.decodeFromQR(encoded);
+// Returns executable PanSpark code
+```
+
+### `decodeQRToInstructions()` - Decode and Compile in One Step
+
+**Usage (TypeScript):**
+```typescript
+const instructions = vm.decodeQRToInstructions(encoded);
+const program = vm.run(instructions);
+```
+
+### Compression Example
+
+```typescript
+const vm = new PanSparkVM();
+const code = `
+SET 10 >> x
+SET 20 >> y
+MATH x + y >> sum
+PRINT sum
+`;
+
+// Encode for QR
+const encoded = vm.encodeForQR(code);
+console.log("Encoded:", encoded);
+
+// Decode and execute
+const decoded = vm.decodeFromQR(encoded);
+const instructions = vm.compile(decoded);
+const program = vm.run(instructions);
+while (program.next().done === false) {}
+console.log("Output:", vm.buffer);
+```
+
+---
+
 ## State Persistence
 
 The `saveState()` and `loadState()` functions allow you to save and resume program execution with all state preserved, including error handling state:
