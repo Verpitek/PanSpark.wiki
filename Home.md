@@ -8,12 +8,12 @@ By design, PanSpark executes only one operation per line of code, making it high
 
 ### Key Features
 
-- **Type System**: PanSpark has three internal types for developers:
-  - `Number`: JavaScript Number type
+- **Type System**: PanSpark has three internal types:
+  - `Number`: JavaScript Number type (integers and floats)
   - `String`: Text strings
   - `List`: Arrays of numbers
 
-  However, for script writers, the language primarily works with numbers for most operations.
+  For script writers, the language primarily works with numbers for most operations.
 
 - **Data Piping**: The `>>` operator means piping or moving data. For example:
   ```
@@ -129,8 +129,8 @@ JUMP something
 
 ---
 
-### `IF` - Conditional Jump
-Conditionally jumps to a point based on a comparison.
+### `IF` - Conditional (Jump-Style)
+Conditionally jumps to a point based on a comparison. This is the legacy style using `>>` to specify a jump target.
 
 **Syntax:**
 ```
@@ -154,6 +154,68 @@ IF counter >= 100 >> end_loop
 
 ---
 
+### `IF-ELSE-ELSEIF-ENDIF` - Block-Style Conditionals
+Block-style conditionals provide a cleaner syntax for multi-branch logic without requiring manual jump points.
+
+**Syntax:**
+```
+IF (condition)
+  // code if true
+ELSEIF (condition)
+  // code if this condition is true
+ELSE
+  // code if all conditions false
+ENDIF
+```
+
+**Examples:**
+
+Basic IF-ELSE:
+```panspark
+SET 10 >> x
+IF x > 5
+  PRINT "greater"
+ELSE
+  PRINT "lesser"
+ENDIF
+```
+
+Multiple conditions with ELSEIF:
+```panspark
+SET 35 >> age
+IF age < 13
+  PRINT "child"
+ELSEIF age < 20
+  PRINT "teen"
+ELSEIF age < 60
+  PRINT "adult"
+ELSE
+  PRINT "senior"
+ENDIF
+```
+
+IF without ELSE:
+```panspark
+SET 10 >> x
+IF x > 5
+  PRINT "yes"
+ENDIF
+PRINT "done"  // Always prints
+```
+
+With logical operators:
+```panspark
+SET 15 >> x
+SET 25 >> y
+IF x > 10 AND y > 20
+  PRINT "both conditions met"
+ELSE
+  PRINT "at least one condition failed"
+ENDIF
+```
+
+---
+
 ### `END` - End Program
 Terminates the program execution.
 
@@ -170,21 +232,52 @@ END
 ---
 
 ### `FOR` - Define a FOR loop
-Defines a simple for loop, provides an iteration variable and a range
+Defines a for loop with an iteration variable, start value, end value, and optional step.
 
 **Syntax:**
 ```
-FOR (iterator) (start) (end)
+FOR (iterator) (start) (end) [step]
 ENDFOR
 ```
 
-**Important Notes:**
-- FOR loops can be nested but it will tank performance a little
+**Parameters:**
+- `iterator` - Variable name for the loop counter
+- `start` - Starting value (inclusive)
+- `end` - Ending value (inclusive)
+- `step` - Optional increment/decrement value (default: 1)
 
-**Example:**
+**Important Notes:**
+- FOR loops can be nested but may impact performance
+- Step can be negative for reverse loops
+- CONTINUE respects the step value
+
+**Examples:**
+
+Basic loop (step = 1):
+```panspark
+FOR i 0 5
+  PRINT i  // 0, 1, 2, 3, 4, 5
+ENDFOR
 ```
-FOR i num1 num2
-  PRINT i
+
+Loop with custom step:
+```panspark
+FOR i 0 10 2
+  PRINT i  // 0, 2, 4, 6, 8, 10
+ENDFOR
+```
+
+Reverse loop:
+```panspark
+FOR i 10 0 -1
+  PRINT i  // 10, 9, 8, ... 0
+ENDFOR
+```
+
+Reverse with step -2:
+```panspark
+FOR i 10 0 -2
+  PRINT i  // 10, 8, 6, 4, 2, 0
 ENDFOR
 ```
 
@@ -589,7 +682,7 @@ export interface InterpreterContext {
 
 ### Variable Types
 
-Variables use a discriminated union type:
+Variables use a discriminated union type with three possible types:
 
 ```typescript
 type Variable =
@@ -598,7 +691,7 @@ type Variable =
   | { type: PanSparkType.List; value: number[] };
 ```
 
-Helper functions:
+Helper functions for creating variables:
 ```typescript
 const Num = (value: number): Variable => ({ type: PanSparkType.Number, value });
 const Str = (value: string): Variable => ({ type: PanSparkType.String, value });
@@ -1136,73 +1229,6 @@ TRY outer_err
 CATCH
   PRINT "Outer catch"
 ENDTRY
-```
-
----
-
-## Struct Operations
-
-Structs allow you to define custom data types with typed fields. This is useful for organizing related data together.
-
-### `STRUCT` - Define a Struct Type
-
-**Syntax:**
-```
-STRUCT <StructName>
-  <fieldName>: <type>
-  <fieldName>: <type>
-  ...
-STRUCTEND
-```
-
-**Supported Types:** `number`, `string`, `list`
-
-**Example:**
-```panspark
-STRUCT Person
-  name: string
-  age: number
-  hobbies: list
-STRUCTEND
-
-STRUCT_SET person.name "Alice"
-STRUCT_SET person.age 30
-STRUCT_GET person.name >> retrieved_name
-PRINT retrieved_name  // outputs: Alice
-```
-
-### `STRUCT_GET` - Get a Field from a Struct
-
-**Syntax:**
-```
-STRUCT_GET <structVariable>.<fieldName> >> <resultVariable>
-```
-
-**Example:**
-```panspark
-STRUCT_GET person.age >> age_value
-PRINT age_value
-```
-
-### `STRUCT_SET` - Set a Field in a Struct
-
-**Syntax:**
-```
-STRUCT_SET <structVariable>.<fieldName> <value>
-```
-
-**Features:**
-- Type validation: Setting a field to an incompatible type will throw an error
-- Auto-initialization: Structs are automatically initialized when first accessed
-- Works with numbers, strings, and lists
-
-**Example:**
-```panspark
-STRUCT_SET person.age 31
-STRUCT_SET person.name "Bob"
-LIST_CREATE hobbies_list
-LIST_PUSH 1 >> hobbies_list
-STRUCT_SET person.hobbies hobbies_list
 ```
 
 ---
