@@ -1,1328 +1,441 @@
-# PanSpark Scripting Language Documentation
+# PanSpark Language Guide
 
-Welcome to the PanSpark scripting language! PanSpark is a tick-based interpreted OpCode scripting language designed for predictable performance and ease of parsing.
+PanSpark is a low-level assembly-like language that runs on a virtual machine with support for registers, memory, arithmetic operations, and control flow. This guide covers all available operations and how to use them.
 
-## Language Overview
+## Table of Contents
 
-By design, PanSpark executes only one operation per line of code, making it highly predictable and easier to understand. The syntax is strict and specific, allowing for faster parsing and higher execution speed.
+1. [Core Concepts](#core-concepts)
+2. [Memory Model](#memory-model)
+3. [Basic Operations](#basic-operations)
+4. [Arithmetic Operations](#arithmetic-operations)
+5. [Control Flow](#control-flow)
+6. [Utility Operations](#utility-operations)
+7. [Examples](#examples)
 
-### Key Features
+## Core Concepts
 
-- **Type System**: PanSpark has three internal types:
-  - `Number`: JavaScript Number type (integers and floats)
-  - `String`: Text strings
-  - `List`: Arrays of numbers
+PanSpark is an instruction-based language where each line contains a single operation. Operations work with:
+- **Registers** (r0, r1, r2, ...): General-purpose storage for computations
+- **Machine Registers** (x0, x1, x2, ...): Storage for machine-specific commands and hardware interactions
+- **Literals**: Constant numeric values
+- **Labels**: Named jump destinations
 
-  For script writers, the language primarily works with numbers for most operations.
+**Note:** r and x registers are completely identical in performance and functionality. The only difference is semantic—use r registers for general computation and x registers for machine-specific commands like GPIO control.
 
-- **Data Piping**: The `>>` operator means piping or moving data. For example:
-  ```
-  SET 10 >> num1
-  ```
-  This moves the value `10` to a variable named `num1`.
+### Syntax Rules
 
-- **Buffer Output**: PanSpark does not print anything directly. All output is saved to a buffer that can be retrieved after the program finishes running.
+- Comments must be on their own line starting with `//` (inline comments are not allowed)
+- Empty lines are ignored
+- Instructions are case-sensitive (use uppercase)
+- Use `>>` to denote the destination of an operation
+- Whitespace separates tokens
 
-## OpCode Reference
+## Memory Model
 
-### `SET` - Variable Assignment
-Allows you to set a variable from a Number or an existing variable. If only a variable name is provided, it defaults to 0.
+PanSpark provides two types of storage with identical performance and functionality:
 
-**Syntax:**
-```
-SET (Number/variable) >> <variable>
-SET <variable>
-```
+### Registers (r0, r1, r2, ...)
+- General-purpose storage for computations
+- Used for temporary values and arithmetic operations
+- Accessed via `r` prefix followed by a number (e.g., `r0`, `r5`)
 
-**Example:**
-```
-SET 10 >> num1
-SET num1 >> result
-SET counter        // Sets counter to 0
-```
+### Machine Registers (x0, x1, x2, ...)
+- General-purpose storage for machine-specific commands and hardware interactions
+- Used for GPIO, sensors, actuators, and other machine control operations
+- Accessed via `x` prefix followed by a number (e.g., `x0`, `x10`)
+- Functionally identical to regular registers, but semantically reserved for hardware control
 
----
+**Note:** r and x registers are completely identical in performance and functionality. The distinction is purely semantic—use r registers for general computation and x registers for machine-specific commands.
 
-### `MATH` - Mathematical Operations
-Performs mathematical operations on numbers or variables.
+### Arguments
 
-**Syntax (Binary operators):**
-```
-MATH (Number/variable) (operator) (Number/variable) >> (variable)
-```
+Most operations accept three types of arguments:
+- **Literals**: Direct numbers (e.g., `10`, `42`)
+- **Registers**: Values stored in registers (e.g., `r0`, `r1`)
+- **Memory**: Values stored in machine memory (e.g., `x0`, `x1`)
 
-**Syntax (Unary operators):**
-```
-MATH (Number/variable) (operator) >> (variable)
-```
+## Basic Operations
 
-**Available Operators:**
-- **Binary operators**: `+`, `-`, `*`, `/`, `%`, `**`, `min`, `max`
-- **Unary operators**: `sqrt`, `log`, `floor`, `ceil`, `sin`, `rand`, `cos`, `tan`, `abs`, `round`, `log10`, `exp`
+### SET - Store a Value
 
-**Examples:**
-```
-MATH 10 + 20 >> result
-MATH num1 * num2 >> result
-MATH num1 ceil >> result
-MATH 16 sqrt >> result
-MATH a * 2 + b / c - 3 >> result
-```
+**Syntax:** `SET <value> >> <destination>`
 
----
-
-### `PRINT` - Print Output
-Prints values to the output buffer. Can handle variables, numbers, and string literals.
-
-**Syntax:**
-```
-PRINT (Number/variable/"string")
-```
+Stores a value into a register or memory location.
 
 **Examples:**
 ```
-PRINT 10                    // Prints: 10
-PRINT result               // Prints the value of 'result' variable
-PRINT "Hello World!"       // Prints: Hello World!
-PRINT "Computation complete" // Prints: Computation complete
+// Store 10 in register r0
+SET 10 >> r0
+// Copy value from r0 to memory x5
+SET r0 >> x5
+// Store 100 in memory x0
+SET 100 >> x0
 ```
 
-**Note:** PRINT is the universal output command that can handle:
-- Number literals: `PRINT 42`
-- Variables: `PRINT myVariable`
-- String literals: `PRINT "any text"`
-- Lists: `PRINT myList` (displays as [1,2,3])
+### PRINT - Output a Value
 
----
+**Syntax:** `PRINT <value>`
 
-### `POINT` - Define Jump Location
-Sets a named location within the code that can be jumped to.
-
-**Syntax:**
-```
-POINT (name)
-```
-
-**Example:**
-```
-POINT loop
-POINT something
-```
-
----
-
-### `JUMP` - Unconditional Jump
-Jumps to an existing point unconditionally.
-
-**Syntax:**
-```
-JUMP (name)
-```
-
-**Example:**
-```
-JUMP loop
-JUMP something
-```
-
-**Note:** When inside a procedure (PROC), you cannot jump outside the procedure's scope.
-
----
-
-### `IF` - Conditional (Jump-Style)
-Conditionally jumps to a point based on a comparison. This is the legacy style using `>>` to specify a jump target.
-
-**Syntax:**
-```
-IF (Number/variable) (operator) (Number/variable) >> (point)
-```
-
-**Available Operators:**
-- `>` - Greater than
-- `<` - Less than
-- `==` - Equal to
-- `!=` - Not equal to
-- `>=` - Greater than or equal to
-- `<=` - Less than or equal to
+Outputs a value to the console. Value can be a literal, register, or memory location.
 
 **Examples:**
 ```
-IF 5 < 10 >> loop
-IF num1 == num2 >> something
-IF counter >= 100 >> end_loop
+// Print the number 42
+PRINT 42
+// Print the value stored in r0
+PRINT r0
+// Print the value stored in memory x3
+PRINT x3
 ```
 
----
+### ADD - Addition
 
-### `IF-ELSE-ELSEIF-ENDIF` - Block-Style Conditionals
-Block-style conditionals provide a cleaner syntax for multi-branch logic without requiring manual jump points.
+**Syntax:** `ADD <value1> <value2> >> <destination>`
 
-**Syntax:**
-```
-IF (condition)
-  // code if true
-ELSEIF (condition)
-  // code if this condition is true
-ELSE
-  // code if all conditions false
-ENDIF
-```
+Adds two values and stores the result.
 
 **Examples:**
-
-Basic IF-ELSE:
-```panspark
-SET 10 >> x
-IF x > 5
-  PRINT "greater"
-ELSE
-  PRINT "lesser"
-ENDIF
+```
+// Add 5 to r0, store back in r0
+ADD r0 5 >> r0
+// Add r1 and r2, store in r3
+ADD r1 r2 >> r3
+// Add 10 and 20, store in x0
+ADD 10 20 >> x0
 ```
 
-Multiple conditions with ELSEIF:
-```panspark
-SET 35 >> age
-IF age < 13
-  PRINT "child"
-ELSEIF age < 20
-  PRINT "teen"
-ELSEIF age < 60
-  PRINT "adult"
-ELSE
-  PRINT "senior"
-ENDIF
-```
+### SUB - Subtraction
 
-IF without ELSE:
-```panspark
-SET 10 >> x
-IF x > 5
-  PRINT "yes"
-ENDIF
-PRINT "done"  // Always prints
-```
+**Syntax:** `SUB <value1> <value2> >> <destination>`
 
-With logical operators:
-```panspark
-SET 15 >> x
-SET 25 >> y
-IF x > 10 AND y > 20
-  PRINT "both conditions met"
-ELSE
-  PRINT "at least one condition failed"
-ENDIF
-```
-
----
-
-### `END` - End Program
-Terminates the program execution.
-
-**Syntax:**
-```
-END
-```
-
-**Example:**
-```
-END
-```
-
----
-
-### `FOR` - Define a FOR loop
-Defines a for loop with an iteration variable, start value, end value, and optional step.
-
-**Syntax:**
-```
-FOR (iterator) (start) (end) [step]
-ENDFOR
-```
-
-**Parameters:**
-- `iterator` - Variable name for the loop counter
-- `start` - Starting value (inclusive)
-- `end` - Ending value (inclusive)
-- `step` - Optional increment/decrement value (default: 1)
-
-**Important Notes:**
-- FOR loops can be nested but may impact performance
-- Step can be negative for reverse loops
-- CONTINUE respects the step value
+Subtracts the second value from the first and stores the result.
 
 **Examples:**
-
-Basic loop (step = 1):
-```panspark
-FOR i 0 5
-  PRINT i  // 0, 1, 2, 3, 4, 5
-ENDFOR
+```
+// Subtract 1 from r0
+SUB r0 1 >> r0
+// Subtract r1 from 100, store in r2
+SUB 100 r1 >> r2
+// Subtract x1 from x0, store in r5
+SUB x0 x1 >> r5
 ```
 
-Loop with custom step:
-```panspark
-FOR i 0 10 2
-  PRINT i  // 0, 2, 4, 6, 8, 10
-ENDFOR
+## Arithmetic Operations
+
+### MUL - Multiplication
+
+**Syntax:** `MUL <value1> <value2> >> <destination>`
+
+Multiplies two values and stores the result.
+
+**Examples:**
+```
+// Double the value in r0
+MUL r0 2 >> r0
+// Multiply r1 and r2, store in r3
+MUL r1 r2 >> r3
 ```
 
-Reverse loop:
-```panspark
-FOR i 10 0 -1
-  PRINT i  // 10, 9, 8, ... 0
-ENDFOR
+### DIV - Division
+
+**Syntax:** `DIV <value1> <value2> >> <destination>`
+
+Divides the first value by the second and stores the result.
+
+**Examples:**
+```
+// Divide r0 by 2, store in r1
+DIV r0 2 >> r1
+// Divide 100 by r2, store in r3
+DIV 100 r2 >> r3
 ```
 
-Reverse with step -2:
-```panspark
-FOR i 10 0 -2
-  PRINT i  // 10, 8, 6, 4, 2, 0
-ENDFOR
+### MOD - Modulo
+
+**Syntax:** `MOD <value1> <value2> >> <destination>`
+
+Computes the remainder of dividing the first value by the second.
+
+**Examples:**
+```
+// Get remainder of r0 divided by 10
+MOD r0 10 >> r1
+// 17 mod 5 = 2, store in x0
+MOD 17 5 >> x0
 ```
 
----
+### SQRT - Square Root
 
-### `BREAK` - Breaks out of a FOR loop
+**Syntax:** `SQRT <value> >> <destination>`
 
-**Syntax:**
-```
-BREAK
-```
+Computes the square root of a value.
 
-**Example:**
+**Examples:**
 ```
-FOR i num1 num2
-  PRINT i
-  BREAK
-ENDFOR
+// Store 4 in r0
+SQRT 16 >> r0
+// Store sqrt(r1) in r2
+SQRT r1 >> r2
 ```
 
----
+### POW - Power/Exponentiation
 
-### `CONTINUE` -  Continues a FOR loop
+**Syntax:** `POW <base> <exponent> >> <destination>`
 
-**Syntax:**
-```
-CONTINUE
-```
+Raises the base to the power of the exponent.
 
-**Example:**
+**Examples:**
 ```
-FOR i 0 5
-  IF i == 2 JUMP skip
-  PRINT i
-  JUMP next
-  POINT skip
-  CONTINUE
-  POINT next
-ENDFOR
+// 2^3 = 8, store in r0
+POW 2 3 >> r0
+// r1^r2, store in r3
+POW r1 r2 >> r3
 ```
 
----
+### ABS - Absolute Value
 
-### `PROC` - Define Procedure
-Defines a procedure (function) with isolated memory scope. Procedures can accept parameters and return values.
+**Syntax:** `ABS <value> >> <destination>`
 
-**Syntax:**
+Computes the absolute value.
+
+**Examples:**
 ```
-PROC (name) ((variables separated by ,))
-  // procedure body
-ENDPROC
-```
-
-**Important Notes:**
-- The name must be separated from the argument parentheses
-- Procedures have their own isolated memory layer
-- Cannot jump outside of a procedure's scope
-- Arguments defined in the procedure can be used within it
-
-**Example:**
-```
-PROC add (a, b)
-  MATH a + b >> result
-  RETURN result
-ENDPROC
-
-PROC square (x)
-  MATH x * x >> squared
-  RETURN squared
-ENDPROC
+// Store 5 in r0
+ABS -5 >> r0
+// Store absolute value of r1 in r2
+ABS r1 >> r2
 ```
 
----
+### MIN - Minimum
 
-### `RETURN` - Return from Procedure
-Returns a value from a procedure. If no value is specified, returns 0.
+**Syntax:** `MIN <value1> <value2> >> <destination>`
 
-**Syntax:**
+Stores the smaller of two values.
+
+**Examples:**
 ```
-RETURN (Number/variable)
-RETURN
-```
-
-**Example:**
-```
-PROC add (a, b)
-  MATH a + b >> result
-  RETURN result
-ENDPROC
-
-PROC doSomething ()
-  PRINT "Done"
-  RETURN
-ENDPROC
+// Store minimum of r0 and r1 in r2
+MIN r0 r1 >> r2
+// Store 10 in x0
+MIN 10 20 >> x0
 ```
 
----
+### MAX - Maximum
 
-### `CALL` - Call Procedure
-Calls a defined procedure with arguments and optionally stores the return value.
+**Syntax:** `MAX <value1> <value2> >> <destination>`
 
-**Syntax:**
-```
-CALL (PROC name) ((arguments)) >> (variable)
-CALL (PROC name) ((arguments))
-```
+Stores the larger of two values.
 
-**Example:**
+**Examples:**
 ```
-CALL add (1, 3) >> result
-CALL square (5) >> squared_value
-PRINT result
+// Store maximum of r0 and r1 in r2
+MAX r0 r1 >> r2
+// Store 20 in x0
+MAX 10 20 >> x0
 ```
 
----
+## Control Flow
 
-### `WAIT` - Wait for Ticks
-Pauses execution for a specified number of ticks.
+### JUMP - Unconditional Jump
 
-**Syntax:**
+**Syntax:** `JUMP <label>`
+
+Jumps to a labeled point in the code, skipping intervening instructions. The target must be a label name, not a number or register—using anything other than a label name will cause undefined behavior.
+
+**Examples:**
 ```
-WAIT (Number/variable)
-```
-
-**Example:**
-```
-WAIT 100
-WAIT delay_time
-```
-
----
-
-### `INC` - Increment
-Increments a variable by 1.
-
-**Syntax:**
-```
-INC (variable)
+JUMP skip_code
+// This won't execute
+PRINT 999
+POINT skip_code
+// This will execute
+PRINT 111
 ```
 
-**Example:**
-```
-SET 0 >> counter
-INC counter
-PRINT counter  // outputs: 1
-```
+### POINT - Jump Destination
 
----
+**Syntax:** `POINT <label>`
 
-### `DEC` - Decrement
-Decreases a variable by 1.
+Marks a location that can be jumped to with JUMP or IF. The label name is used as a reference and does nothing when executed. Only use label names as POINT identifiers—using numbers, registers, or machine memory addresses will cause undefined behavior.
 
-**Syntax:**
+**Examples:**
 ```
-DEC (variable)
+POINT loop_start
+SET 5 >> r0
+SUB r0 1 >> r0
+// Jump back if r0 > 0
+IF r0 > 0 >> loop_start
 ```
 
-**Example:**
-```
-SET 10 >> counter
-DEC counter
-PRINT counter  // outputs: 9
-```
+### IF - Conditional Jump
 
----
+**Syntax:** `IF <value1> <operator> <value2> >> <label>`
 
-### `FREE` - Free Memory
-Frees a variable from memory, removing it completely.
+Tests a condition and jumps to a label if true. Supported operators: `==`, `!=`, `<`, `>`, `<=`, `>=`. The target must be a label name, not a number or register—using anything other than a label name will cause undefined behavior.
 
-**Syntax:**
+**Examples:**
 ```
-FREE (variable)
-```
-
-**Example:**
-```
-SET 100 >> temp
-PRINT temp
-FREE temp
+// Jump if r0 > 10
+IF r0 > 10 >> exit_loop
+// Jump if r1 equals r2
+IF r1 == r2 >> equal_case
+// Jump if 5 <= x0
+IF 5 <= x0 >> skip
 ```
 
----
+## Utility Operations
 
-### `NOP` - No Operation
-No operation instruction. Does nothing. Useful as a placeholder or for timing.
+### NOP - No Operation
 
-**Syntax:**
+**Syntax:** `NOP`
+
+Does nothing. Useful as a placeholder or for debugging.
+
 ```
 NOP
 ```
 
-**Example:**
-```
-NOP
-```
-
----
-
-### `MEMDUMP` - Memory Dump
-Dumps all available variable memory to the output buffer. Shows both global memory and procedure-local memory (if inside a procedure).
-
-**Syntax:**
-```
-MEMDUMP
-```
-
-**Example:**
-```
-SET 10 >> x
-SET 20 >> y
-MEMDUMP
-```
-
-**Output Format:**
-```
-DUMPING MEMORY at line X
-  [GLOBAL MEMORY]
-    x: 10
-    y: 20
-END OF MEMORY DUMP
-```
-
----
-
-### `TICK` - Get Current Tick
-Saves the current execution tick/instruction counter to a variable.
-
-**Syntax:**
-```
-TICK (variable)
-```
-
-**Example:**
-```
-TICK current_tick
-PRINT current_tick
-```
-
----
-
-### `IMPORT` - Import Module
-Imports a module containing custom OpCodes. Modules must be loaded programmatically before the script runs.
-
-**Syntax:**
-```
-IMPORT "(module_name)"
-```
-
-**Example:**
-```
-IMPORT "list"
-IMPORT "custom_module"
-```
-
----
-
-## List Operations
-
-PanSpark provides built-in operations for working with lists of numbers.
-
-### `LIST_CREATE` - Create List
-Creates a new empty list variable.
-
-**Syntax:**
-```
-LIST_CREATE (list_name)
-```
-
-**Example:**
-```
-LIST_CREATE list1
-LIST_CREATE myNumbers
-```
-
----
-
-### `LIST_PUSH` - Add Element
-Adds a number to the end of a list.
-
-**Syntax:**
-```
-LIST_PUSH (Number/variable) >> (list_name)
-```
-
-**Example:**
-```
-LIST_CREATE list1
-LIST_PUSH 10 >> list1
-LIST_PUSH 20 >> list1
-LIST_PUSH num1 >> list1
-```
-
----
-
-### `LIST_SET` - Set Element
-Sets a value at a specific index in the list.
-
-**Syntax:**
-```
-LIST_SET (Number/variable) (index) >> (list_name)
-```
-
-**Example:**
-```
-LIST_CREATE list1
-LIST_PUSH 10 >> list1
-LIST_PUSH 20 >> list1
-LIST_SET 999 0 >> list1  // Sets first element to 999
-```
-
----
-
-### `LIST_GET` - Get Element
-Gets a value from a specific index in the list and stores it in a variable.
-
-**Syntax:**
-```
-LIST_GET (list_name) (index) >> (variable)
-```
-
-**Example:**
-```
-LIST_CREATE list1
-LIST_PUSH 10 >> list1
-LIST_PUSH 20 >> list1
-LIST_GET list1 0 >> first_element
-PRINT first_element  // outputs: 10
-```
-
----
-
-### `LIST_SORT` - Sort List
-Sorts the list in ascending or descending order.
-
-**Syntax:**
-```
-LIST_SORT (list_name) (min/max)
-```
-
-**Parameters:**
-- `min` - Sorts from lowest to highest (ascending)
-- `max` - Sorts from highest to lowest (descending)
-
-**Example:**
-```
-LIST_CREATE list1
-LIST_PUSH 50 >> list1
-LIST_PUSH 10 >> list1
-LIST_PUSH 30 >> list1
-LIST_SORT list1 min  // Sorts: [10, 30, 50]
-LIST_SORT list1 max  // Sorts: [50, 30, 10]
-```
-
----
-
-## Comments
-
-Lines starting with `//` are treated as comments and are ignored during execution.
-
-**Example:**
-```
-// This is a comment
-SET 10 >> num1  // This sets num1 to 10
-```
-
----
-
-## Creating Custom OpCodes
-
-You can extend PanSpark by creating custom OpCodes. Here's how:
-
-### Module Structure
-
-Create a module file (e.g., `mymodule.ts`) with a `registerWith` function:
-
-```typescript
-import { PanSparkVM, OpCodeHandler, InterpreterContext } from './vm';
-
-export function registerWith(vm: PanSparkVM): void {
-  vm.registerOpCode("MY_OPCODE", (args, context) => {
-    // Your implementation here
-    // args: string[] - The arguments passed to your opcode
-    // context: InterpreterContext - Access to the interpreter
-  });
-}
-```
-
-### InterpreterContext Interface
-
-The context object provides access to:
-
-```typescript
-export interface InterpreterContext {
-  buffer: string[];                        // Output buffer
-  variableMemory: Map<string, Variable>;   // Global variable memory
-  procVariableMemory: Map<string, Variable>; // Procedure-local memory
-  procLock: boolean;                       // True if inside a procedure
-  getVar: (name: string, line: number) => Variable;  // Get a variable safely
-  setVar: (name: string, value: Variable) => void;   // Set a variable
-}
-```
-
-### Variable Types
-
-Variables use a discriminated union type with three possible types:
-
-```typescript
-type Variable =
-  | { type: PanSparkType.Number; value: number }
-  | { type: PanSparkType.String; value: string }
-  | { type: PanSparkType.List; value: number[] };
-```
-
-Helper functions for creating variables:
-```typescript
-const Num = (value: number): Variable => ({ type: PanSparkType.Number, value });
-const Str = (value: string): Variable => ({ type: PanSparkType.String, value });
-const List = (value: number[]): Variable => ({ type: PanSparkType.List, value });
-```
-
-### Example: Custom OpCode
-
-```typescript
-export function registerWith(vm: PanSparkVM): void {
-  vm.registerOpCode("DOUBLE", (args, context) => {
-    // DOUBLE varName >> result
-    const inputVar = context.getVar(args[0], 0);
-
-    if (inputVar.type === PanSparkType.Number) {
-      const doubled = Num(inputVar.value * 2);
-      context.setVar(args[2], doubled);
-    } else {
-      throw new Error("DOUBLE requires a numeric variable");
-    }
-  });
-}
-```
-
-Usage in PanSpark:
-```
-IMPORT "mymodule"
-SET 5 >> x
-DOUBLE x >> result
-PRINT result  // outputs: 10
-```
-
----
-
-## Running PanSpark
-
-### Basic Usage
-
-```typescript
-import { PanSparkVM } from "./panspark";
-
-const vm1 = new PanSparkVM();
-
-let code: string = `
-SET 10 >> num1
-SET 20 >> num2
-SET result
-MATH num1 + num2 >> result
-PRINT result`;
-
-const program1 = vm1.run(vm1.compile(code));
-
-while (program1.next().done === false) {
-}
-
-for (let line of vm1.buffer) {
-  console.log(line);
-}
-
-vm1.resetVM();
-```
-
----
-
-## Performance Optimizations
-
-The PanSpark VM includes several optimizations:
-
-- **Pre-compiled instructions**: Jump targets and custom handlers are cached during compilation
-- **Inline math operations**: Common operators are inlined for faster execution
-- **Object pooling**: Stack frames for procedure calls are reused
-- **Batch execution**: Sequential non-blocking instructions can be processed together
-
-These optimizations are transparent to script writers but provide significant performance benefits.
-
----
-
-## Error Handling
-
-PanSpark provides detailed error messages including:
-- Line numbers where errors occurred
-- Description of what went wrong
-- Suggestions for fixing common issues
-
-Common errors:
-- **Undefined variable**: Variable not set before use
-- **Undefined jump point**: JUMP/IF referencing non-existent POINT
-- **Out of scope jump**: Attempting to JUMP outside procedure boundaries
-- **Type mismatch**: Using string/list where number expected
-- **Invalid syntax**: Malformed OpCode usage
-
----
-
-## Best Practices
-
-1. **Initialize variables**: Always use `SET` before using a variable (or use `SET varname` to default to 0)
-2. **Free unused variables**: Use `FREE` to clean up memory when variables are no longer needed
-3. **Use procedures**: Break complex logic into reusable procedures
-4. **Comment your code**: Use `//` to explain complex sections
-5. **Check bounds**: When using list operations, validate indices
-6. **Handle errors**: Use conditional checks before operations that might fail
-
----
-
-## Example Programs
-
-### Simple Counter
-```
-SET counter  // Defaults to 0
-POINT loop
-  PRINT counter
-  INC counter
-  IF counter < 10 >> loop
-END
-```
-
-### Factorial Calculator
-```
-PROC factorial (n) {
-  IF n <= 1 >> base_case
-  MATH n - 1 >> n_minus_1
-  CALL factorial (n_minus_1) >> result
-  MATH n * result >> final
-  RETURN final
-
-  POINT base_case
-  RETURN 1
-}
-
-SET 5 >> input
-CALL factorial (input) >> result
-PRINT result  // outputs: 120
-```
-
-### Fibonacci Sequence
-```
-SET 0 >> a
-SET 1 >> b
-SET counter  // Defaults to 0
-
-POINT loop
-  PRINT a
-  MATH a + b >> temp
-  SET b >> a
-  SET temp >> b
-  INC counter
-  IF counter < 10 >> loop
-END
-```
-
-### Nested for loop example
-```
-FOR i 0 3
-  FOR j 0 3
-    IF j == 2 JUMP inner_break
-    PRINT "Inner loop"
-    JUMP inner_next
-    POINT inner_break
-    BREAK
-    POINT inner_next
-  ENDFOR
-  PRINT "Outer loop"
-ENDFOR
-```
-
-### List Operations Example
-```
-// Create and populate a list
-LIST_CREATE numbers
-LIST_PUSH 50 >> numbers
-LIST_PUSH 10 >> numbers
-LIST_PUSH 30 >> numbers
-LIST_PUSH 40 >> numbers
-LIST_PUSH 20 >> numbers
-
-// Get and print first element
-LIST_GET numbers 0 >> first
-PRINT "First element:"
-PRINT first
-
-// Sort ascending
-LIST_SORT numbers min
-PRINT "Sorted (ascending):"
-PRINT numbers
-
-// Sort descending
-LIST_SORT numbers max
-PRINT "Sorted (descending):"
-PRINT numbers
-
-// Modify an element
-LIST_SET 999 2 >> numbers
-PRINT "After setting index 2 to 999:"
-PRINT numbers
-```
-
----
-
-## Type Introspection
-
-### `TYPEOF` - Check Variable Type
-
-Gets the type of a variable at runtime. Returns one of: `number`, `string`, `list`, or `undefined`.
-
-**Syntax:**
-```
-TYPEOF <variable> >> <result>
-```
-
-**Example:**
-```panspark
-SET 42 >> num
-SET "hello" >> str
-LIST_CREATE mylist
-
-TYPEOF num >> type1
-TYPEOF str >> type2
-TYPEOF mylist >> type3
-TYPEOF undefined_var >> type4
-
-PRINT type1  // outputs: number
-PRINT type2  // outputs: string
-PRINT type3  // outputs: list
-PRINT type4  // outputs: undefined
-```
-
----
-
-## String Functions
-
-#### `STR_UPPER` - Convert to Uppercase
-
-**Syntax:**
-```
-STR_UPPER <string> >> <result>
-```
-
-**Example:**
-```panspark
-SET hello >> str
-STR_UPPER str >> upper
-PRINT upper  // outputs: HELLO
-```
-
-#### `STR_LOWER` - Convert to Lowercase
-
-**Syntax:**
-```
-STR_LOWER <string> >> <result>
-```
-
-**Example:**
-```panspark
-SET WORLD >> str
-STR_LOWER str >> lower
-PRINT lower  // outputs: world
-```
-
-#### `STR_TRIM` - Remove Whitespace
-
-**Syntax:**
-```
-STR_TRIM <string> >> <result>
-```
-
-**Example:**
-```panspark
-SET "  hello  " >> str
-STR_TRIM str >> trimmed
-PRINT trimmed  // outputs: hello
-```
-
-#### `STR_REPLACE` - Find and Replace Text
-
-**Syntax:**
-```
-STR_REPLACE <string> <find> <replace> >> <result>
-```
-
-**Example:**
-```panspark
-SET "hello world" >> str
-STR_REPLACE str "world" "universe" >> replaced
-PRINT replaced  // outputs: hello universe
-```
-
-#### `STR_CONTAINS` - Check for Substring
-
-Returns 1 if found, 0 if not found.
-
-**Syntax:**
-```
-STR_CONTAINS <string> <substring> >> <result>
-```
-
-**Example:**
-```panspark
-SET "hello world" >> str
-STR_CONTAINS str "world" >> found
-PRINT found  // outputs: 1
+### HALT - Stop Execution
 
-STR_CONTAINS str "xyz" >> found2
-PRINT found2  // outputs: 0
-```
-
-#### `STR_CHAR` - Get Character at Index
-
-**Syntax:**
-```
-STR_CHAR <string> <index> >> <result>
-```
-
-**Example:**
-```panspark
-SET "hello" >> str
-STR_CHAR str 1 >> char
-PRINT char  // outputs: e
-```
-
----
-
-## Advanced List Operations
-
-#### `LIST_LENGTH` - Get List Size
-
-**Syntax:**
-```
-LIST_LENGTH <list> >> <result>
-```
-
-**Example:**
-```panspark
-LIST_CREATE mylist
-LIST_PUSH 10 >> mylist
-LIST_PUSH 20 >> mylist
-LIST_PUSH 30 >> mylist
-LIST_LENGTH mylist >> len
-PRINT len  // outputs: 3
-```
-
-#### `LIST_REVERSE` - Reverse a List
+**Syntax:** `HALT`
 
-**Syntax:**
-```
-LIST_REVERSE <list> >> <result>
-```
-
-**Example:**
-```panspark
-LIST_CREATE mylist
-LIST_PUSH 1 >> mylist
-LIST_PUSH 2 >> mylist
-LIST_PUSH 3 >> mylist
-LIST_REVERSE mylist >> reversed
-LIST_GET reversed 0 >> first
-PRINT first  // outputs: 3
-```
+Stops the program immediately.
 
-#### `LIST_FIND` / `LIST_INDEX_OF` - Find Element
-
-Returns the index of the element, or -1 if not found.
-
-**Syntax:**
 ```
-LIST_FIND <list> <value> >> <result>
-LIST_INDEX_OF <list> <value> >> <result>
-```
-
-**Example:**
-```panspark
-LIST_CREATE mylist
-LIST_PUSH 10 >> mylist
-LIST_PUSH 20 >> mylist
-LIST_PUSH 30 >> mylist
-LIST_FIND mylist 20 >> index
-PRINT index  // outputs: 1
-
-LIST_FIND mylist 99 >> notfound
-PRINT notfound  // outputs: -1
+PRINT 42
+HALT
+// Never executes
+PRINT 999
 ```
 
-#### `LIST_CONTAINS` - Check if Contains Value
+## Examples
 
-Returns 1 if found, 0 if not.
+### Example 1: Simple Arithmetic
 
-**Syntax:**
-```
-LIST_CONTAINS <list> <value> >> <result>
 ```
-
-**Example:**
-```panspark
-LIST_CREATE mylist
-LIST_PUSH 10 >> mylist
-LIST_PUSH 20 >> mylist
-LIST_CONTAINS mylist 20 >> found
-PRINT found  // outputs: 1
+// Set up values
+SET 10 >> r0
+SET 5 >> r1
+// Perform operations
+ADD r0 r1 >> r2
+SUB r0 r1 >> r3
+MUL r2 2 >> r4
+// Print results
+PRINT r2
+PRINT r3
+PRINT r4
 ```
-
-#### `LIST_REMOVE` - Remove Element from List
 
-Removes element at index and returns the removed value.
+### Example 2: Countdown Loop
 
-**Syntax:**
 ```
-LIST_REMOVE <list> <index> >> <result>
+// Initialize counter
+SET 5 >> r0
+// Mark loop start
+POINT countdown
+PRINT r0
+SUB r0 1 >> r0
+// Loop while >= 0
+IF r0 >= 0 >> countdown
+// Print when done
+PRINT 999
 ```
-
-**Example:**
-```panspark
-LIST_CREATE mylist
-LIST_PUSH 10 >> mylist
-LIST_PUSH 20 >> mylist
-LIST_PUSH 30 >> mylist
-LIST_REMOVE mylist 1 >> removed
-PRINT removed  // outputs: 20
-LIST_LENGTH mylist >> len
-PRINT len  // outputs: 2
-```
-
----
-
-## Logical Operators in Conditionals
 
-Use `AND`, `OR`, and `NOT` for complex conditions:
+### Example 3: Find Maximum
 
-#### AND Operator
-
-**Syntax:**
-```
-IF <expr1> <op1> <expr2> AND <expr3> <op2> <expr4> >> <label>
 ```
-
-**Example:**
-```panspark
-SET 10 >> x
-SET 20 >> y
-IF x < 15 AND y > 10 >> success
-PRINT "At least one condition failed"
-JUMP end
-POINT success
-PRINT "Both conditions are true"
-POINT end
+SET 42 >> r0
+SET 17 >> r1
+SET 89 >> r2
+// Find max of r0 and r1
+MAX r0 r1 >> r3
+// Find max of r3 and r2
+MAX r3 r2 >> r4
+// Output: 89
+PRINT r4
 ```
 
-#### OR Operator
+### Example 4: Conditional Branching
 
-**Syntax:**
-```
-IF <expr1> <op1> <expr2> OR <expr3> <op2> <expr4> >> <label>
 ```
-
-**Example:**
-```panspark
-SET 10 >> x
-SET 5 >> y
-IF x > 20 OR y < 10 >> either_true
-PRINT "Both conditions failed"
-JUMP end
-POINT either_true
-PRINT "At least one condition is true"
-POINT end
+SET 50 >> r0
+SET 50 >> r1
+// Check if equal
+IF r0 == r1 >> numbers_equal
+// Skip if equal
+PRINT 8888
+JUMP skip_equal
+POINT numbers_equal
+// Execute if equal
+PRINT 1111
+POINT skip_equal
+// Always execute
+PRINT 9999
 ```
 
-#### NOT Operator
+### Example 5: Calculate Factorial
 
-**Syntax:**
-```
-IF NOT <variable> >> <label>
 ```
-
-**Example:**
-```panspark
-SET 0 >> x
-IF NOT x >> x_is_zero
-PRINT "X is not zero"
-JUMP end
-POINT x_is_zero
-PRINT "X is zero"
-POINT end
+// Calculate 5! = 120
+SET 5 >> r0
+SET 1 >> r1
+POINT factorial_loop
+IF r0 == 0 >> factorial_done
+MUL r1 r0 >> r1
+SUB r0 1 >> r0
+JUMP factorial_loop
+POINT factorial_done
+PRINT r1
 ```
-
----
 
-## Error Handling with TRY-CATCH
+### Example 6: Memory Operations
 
-PanSpark includes error handling. When an error is caught, it's output to the buffer and stored in the error variable.
-
-**Syntax:**
 ```
-TRY <error_variable>
-  // Code that might fail
-CATCH
-  // Handle the error
-ENDTRY
+// Store values in memory
+SET 100 >> x0
+SET 200 >> x1
+// Load from memory and compute
+SET x0 >> r0
+SET x1 >> r1
+ADD r0 r1 >> r2
+PRINT r2
+// Store result back in memory
+SET r2 >> x2
+PRINT x2
 ```
 
-**Example - Catching Errors:**
-```panspark
-TRY error
-  MATH 10 / 0 >> result  // This will throw!
-  PRINT "This won't execute"
-CATCH
-  PRINT error  // outputs: Division by zero error: cannot divide 10 by 0
-ENDTRY
-```
+## Tips and Best Practices
 
-**Manual Error Throwing:**
-```panspark
-TRY err
-  THROW "Something went wrong!"
-CATCH
-  PRINT err  // outputs: Something went wrong!
-ENDTRY
-```
+1. **Label Names**: Always use descriptive label names with JUMP, POINT, and IF. Do not use numbers, registers, or machine memory addresses as jump targets—this causes undefined behavior.
+2. **Comments**: Use `//` liberally to explain complex logic.
+3. **Testing**: Test loop conditions carefully to avoid infinite loops.
+4. **Memory Management**: Be mindful of how many registers and memory locations you're using.
+5. **Destination Rules**: Destinations must always be registers or memory (never literals).
+6. **Label Consistency**: Make sure POINT, JUMP, and IF all use the same label name for the same destination.
 
-**Catching Undefined Variables:**
-```panspark
-TRY err
-  PRINT undefined_variable
-CATCH
-  PRINT "Caught undefined variable error"
-ENDTRY
-```
+## Common Patterns
 
-**Nested Try Blocks:**
-```panspark
-TRY outer_err
-  TRY inner_err
-    THROW "Inner error"
-  CATCH
-    PRINT "Inner catch"
-  ENDTRY
-  PRINT "After inner try"
-CATCH
-  PRINT "Outer catch"
-ENDTRY
+### Loop Pattern
 ```
-
----
-
-## QR Code Compression
-
-Encode PanSpark programs to QR-friendly base64 format for compact code distribution and sharing.
-
-> **Important:** PanSpark requires newlines to separate statements. Code must be properly formatted with each instruction on its own line.
-
-### `encodeForQR()` - Encode Program to QR Format
-
-**Usage (TypeScript):**
-```typescript
-const vm = new PanSparkVM();
-const code = `SET 10 >> x
-SET 20 >> y
-MATH x + y >> sum
-PRINT sum`;
-const encoded = vm.encodeForQR(code);
-// Returns base64-encoded string suitable for QR code generation
+POINT loop_name
+// ... loop body ...
+IF condition >> loop_name
 ```
-
-**Features:**
-- Removes comments and normalizes whitespace
-- Abbreviates opcodes for maximum compression
-- Base64 encodes the result
-- Preserves statement semantics
-- Input code must have proper newline separation
-
-### `decodeFromQR()` - Decode QR Data Back to Code
 
-**Usage (TypeScript):**
-```typescript
-const decoded = vm.decodeFromQR(encoded);
-// Returns executable PanSpark code
+### Conditional Pattern
 ```
-
-### `decodeQRToInstructions()` - Decode and Compile in One Step
-
-**Usage (TypeScript):**
-```typescript
-const instructions = vm.decodeQRToInstructions(encoded);
-const program = vm.run(instructions);
+IF condition >> true_branch
+// false branch code
+JUMP end_branch
+POINT true_branch
+// true branch code
+POINT end_branch
 ```
-
-### Compression Example
-
-```typescript
-const vm = new PanSparkVM();
-const code = `
-SET 10 >> x
-SET 20 >> y
-MATH x + y >> sum
-PRINT sum
-`;
 
-// Encode for QR
-const encoded = vm.encodeForQR(code);
-console.log("Encoded:", encoded);
-
-// Decode and execute
-const decoded = vm.decodeFromQR(encoded);
-const instructions = vm.compile(decoded);
-const program = vm.run(instructions);
-while (program.next().done === false) {}
-console.log("Output:", vm.buffer);
+### Function Call Simulation (using memory for storage)
 ```
-
----
-
-## State Persistence
-
-The `saveState()` and `loadState()` functions allow you to save and resume program execution with all state preserved, including error handling state:
-
-```typescript
-const vm = new PanSparkVM();
-const code = `...`;
-const instructions = vm.compile(code);
-const program = vm.run(instructions);
-
-// Run partial execution
-for (let i = 0; i < 10; i++) {
-  program.next();
-}
-
-// Save state (including TRY-CATCH state)
-const savedState = vm.saveState(instructions);
-
-// Load state in a new VM
-const vm2 = new PanSparkVM();
-const restoredInstructions = vm2.loadState(savedState);
-const program2 = vm2.run(restoredInstructions);
-
-// Continue execution
-while (program2.next().done === false) {}
+SET arg1 >> x0        // Store argument
+SET arg2 >> x1        // Store argument
+// ... compute using x0, x1 ...
+SET result >> x2      // Store result
 ```
