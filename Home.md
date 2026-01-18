@@ -26,7 +26,7 @@ The VM provides two types of storage. While functionally identical in speed, the
 | Type | Prefix | Range | Description |
 | :--- | :--- | :--- | :--- |
 | **Registers** | `r` | `r0`–`r7` | General-purpose. Used for math, loop counters, and active computation. |
-| **Memory** | `x` | `x0`–`x7` | Machine state. Used for I/O (sensors/actuators), heap storage, or preserving data across function calls. |
+| **Memory** | `x` | `x0`–`x7` | Machine state. Used for I/O. |
 
 ---
 
