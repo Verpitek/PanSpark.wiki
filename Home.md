@@ -158,3 +158,76 @@ POINT loop
   PRINT 999
   HALT
 ```
+
+---
+
+## VM API Reference
+
+The PanSpark VM provides a TypeScript/JavaScript API for programmatic control.
+
+### Initialization
+```typescript
+import { VM } from "./panspark";
+
+// Parameters: registers, machine memory, call stack depth, RAM size
+const vm = new VM(16, 16, 256, 1024);
+```
+
+### Core Methods
+- `compile(code: string): Generator<Instruction>` - Compiles PanSpark source code
+- `run(): Generator<void>` - Executes compiled instructions (yields after each)
+- `saveState(): string` - Serializes complete VM state
+- `loadState(state: string): void` - Restores VM from serialized state
+
+### State Persistence
+The VM can save and restore its complete state including:
+- Instruction pointer position
+- Register values (`r0`-`rN`)
+- Machine memory values (`x0`-`xN`)
+- Call stack contents
+- Output buffer
+- RAM contents
+- Compiled instructions
+
+```typescript
+// Save current execution state
+const saved = vm.saveState();
+
+// Restore in a new VM instance
+const vm2 = new VM(16, 16, 256, 1024);
+vm2.loadState(saved);
+// Continue execution from saved point
+```
+
+### Direct Memory Access
+```typescript
+// Access RAM directly (Int16Array)
+vm.ram[0] = 123;
+const value = vm.ram[1];
+
+// Access registers and machine memory via API
+vm.setMemory(67, { type: ArgType.REGISTER, value: 0 }); // r0 = 42
+const regValue = vm.fetchMemory({ type: ArgType.REGISTER, value: 0 });
+```
+
+### Execution Control
+```typescript
+// Step-through execution
+const gen = vm.run();
+while (!gen.next().done) {
+  // Check for output each step
+  if (vm.outputBuffer.length > 0) {
+    console.log("Output:", vm.outputBuffer);
+  }
+}
+
+// Fast execution (no yielding)
+vm.runFastFlag = true;
+vm.run(); // Runs to completion
+```
+
+### Enums and Types
+- `OpCode`: All supported operations (SET, ADD, SUB, etc.)
+- `ArgType`: Argument types (LITERAL, REGISTER, MEMORY, etc.)
+- `Instruction`: Compiled instruction structure
+- `Argument`: Single argument with type and value
