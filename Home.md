@@ -1,6 +1,6 @@
 # PanSpark Language Guide
 
-PanSpark is a low-level, assembly-like language designed for a custom virtual machine. It supports registers, direct memory access, stack-based recursion, and event-based blocking.
+PanSpark is a low-level 16bit, assembly-like language designed for a custom virtual machine. It supports registers, direct memory access, stack-based recursion, and event-based blocking.
 
 ## Table of Contents
 1. [Core Concepts](#core-concepts)
